@@ -2,6 +2,13 @@
 
 格式：日期 / 版本 / 修改内容 / 涉及文件 / 风险 / 测试结果。
 
+## 2026-09-10 · V2.3 第二阶段（Narrative Progression）
+
+- **内容**：Editor 主评审新增 9 个 Narrative Progression 诊断字段：state_changes / relationship_changes / knowledge_changes（protagonist/reader/other_characters 三分）/ irreversible_consequences / narrative_progression_score / story_state_advanced / story_state_advance_reason / chapter_function（primary+secondary，8 枚举）/ power_dependency（high/medium/low/none）。Prompt 引入"删除本章测试"作为推进判定方法；四类增量按 chapter_function 分工、不强制齐全；确立"重复不是问题，没有叙事增量才是问题"；与 Novelty 严格划界（novelty=相对近期章节的重复模式，NP=本章结束后故事状态的绝对推进）。Chapter Memory 新增 narrative_progression 子对象（仅记事实、不含评分），经 memory_context 自动注入下一章 Outline/Writer/质检/一致性。need_rewrite 与 REWRITE_SCORE_THRESHOLDS 完全未动，NP 仅作诊断与审计数据，不构成 Gate。代码对全部新字段保守 setdefault 兜底（缺失按"无推进证据"处理）。
+- **文件**：prompts/editor.yaml、agents/editor_agent.py、tests/test_narrative_progression.py（新增）
+- **风险**：低。不新增 Agent、不改 schema、不改 pipeline 编排、不改任何阈值；旧测试零改动。已知张力：power_dependency 暂不参与判定，power_system_score 阈值 65 未变（真机 Ch6 power=55 仍触发 2 次重写且未能拉升，与已知问题 #3 同源）。
+- **测试**：108/108 全绿（新增 10 项）。真机验证 Ch6（Book #8）：novelty=62 / NP=84 明确区分，四类增量具体可验证，无六类误判；Ch7 因 Ch6 Consistency 硬冲突（Writer 泄露便签具体内容，已知问题 #4 新案例）未产出，经确认停止验证。
+
 ## 2026-09-10 · V2.3 第一阶段（Card Gate）
 
 - **内容**：新增 Card Gate 章卡质检（Outline 之后、Writer 之前）：能力/机制授权、information_hidden 泄露、时间锚点、章卡自相矛盾为硬错误；发动机重复、Hook 同构只做 warning/feedback。质检失败带反馈重试章卡最多 2 次，两次失败标记 CARD_GATE_FAILED 且不调用 Writer。新增 DeepSeek 网络重试（指数退避 ≤2 次）与 JSON 截断重试（4 倍 max_tokens 一次）。压测驱动修复：writer.yaml 禁止结论句泄露 information_hidden；consistency.yaml 明确分钟级时间差归 warning。

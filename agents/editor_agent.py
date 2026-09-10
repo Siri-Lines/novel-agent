@@ -1,6 +1,7 @@
 """EditorAgent：商业网文编辑 + 剧情编辑 + AI 味检测器。
 
-输出：8 项结构化评分 + 信息过载/突兀专有名词/核心事件/下一章动力/篇幅判定。
+输出：8 项结构化评分 + 信息过载/突兀专有名词/核心事件/下一章动力/篇幅判定，
+以及 Narrative Progression 诊断字段（状态/关系/知识/不可逆后果/推进分/chapter_function/power_dependency，V2.3 P2）。
 重写稿评审时额外输出 rewrite_effective 等对比字段（compare_with 提供上一版评审）。
 每次评审（含重写稿）都写入 reviews 表（agent='editor'）。只读 Story Bible。
 """
@@ -53,6 +54,17 @@ class EditorAgent(BaseAgent):
             review.setdefault("remaining_problems", [])
             review.setdefault("new_problems_introduced", [])
             review.setdefault("should_accept", True)
+        # Narrative Progression 诊断字段（V2.3 P2）：缺失时保守兜底，不参与 need_rewrite
+        review.setdefault("state_changes", [])
+        review.setdefault("relationship_changes", [])
+        review.setdefault("knowledge_changes",
+                          {"protagonist": [], "reader": [], "other_characters": []})
+        review.setdefault("irreversible_consequences", [])
+        review.setdefault("narrative_progression_score", 0)
+        review.setdefault("story_state_advanced", False)
+        review.setdefault("story_state_advance_reason", "LLM 未输出该字段")
+        review.setdefault("chapter_function", {"primary": "", "secondary": ""})
+        review.setdefault("power_dependency", "none")
 
         summary = (
             f"[{version_label}] 总分 {review.get('overall_score')}，AI味 {review.get('ai_flavor_score')}，"
@@ -100,6 +112,15 @@ class EditorAgent(BaseAgent):
                   "repeated_elements_with_new_meaning", "overused_patterns"):
             rep.setdefault(k, [])
         memory.setdefault("foreshadowing_execution", [])
+        np_ = memory.setdefault("narrative_progression", {})
+        if not isinstance(np_, dict):
+            np_ = memory["narrative_progression"] = {}
+        np_.setdefault("chapter_function", {"primary": "", "secondary": ""})
+        np_.setdefault("state_changes", [])
+        np_.setdefault("relationship_changes", [])
+        np_.setdefault("knowledge_changes",
+                       {"protagonist": [], "reader": [], "other_characters": []})
+        np_.setdefault("irreversible_consequences", [])
         self.db.execute(
             "INSERT INTO reviews (book_id, chapter_id, agent, score, issues, summary) "
             "VALUES (?, ?, 'memory', NULL, ?, ?)",

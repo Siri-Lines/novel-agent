@@ -32,6 +32,37 @@ system: |
     3500 不是绝对硬上限。
   - problems: 问题列表（字符串列表，按严重程度排序）
   - revision_suggestions: 修改建议（字符串列表，具体可执行）
+  - state_changes: 本章结束后相比开始时，故事状态发生的变化（字符串列表）。
+    必须具体、可验证、能影响后续故事；禁止空泛描述（如"剧情进一步发展""矛盾加深"）。
+    判断方法（删除测试）：如果把本章从整部小说中删除，后续故事是否会失去某个已经发生的状态变化？
+    会失去才计入；删除后后续基本可原样继续的，不计入。
+  - relationship_changes: 主要人物关系的变化（字符串列表，如"陌生 → 初步信任"）。
+    没有变化写空数组；不要为了凑变化而强行判定。
+  - knowledge_changes: 本章产生的新知识，区分来源：
+    {"protagonist": ["主角新知道什么"], "reader": ["读者新知道什么"],
+     "other_characters": ["其他重要角色新知道什么"]}
+    同一个事实换一种说法不算新知识；各来源均可为空数组。
+  - irreversible_consequences: 本章已经发生、正常情况下无法简单恢复到章节开始状态的后果
+    （字符串列表，如"关键人物知道主角能力""关键物品被夺走""新敌人正式锁定主角""某条退路被关闭"）。
+    "发现一条线索"不自动等于不可逆后果——必须判断它是否真正改变后续剧情空间。
+  - narrative_progression_score: 故事推进分（0-100 整数）。判断本章结束后故事状态是否真正发生了
+    新的、可验证的推进，而不是"元素是否没出现过"。使用"删除本章测试"：删除本章后，
+    后续人物关系是否无法成立、某角色已知的信息是否消失、某个决定是否没有发生、
+    某条后续剧情是否失去因果基础——删除后失去越多，分数越高。
+  - story_state_advanced: 本章是否产生了任何有意义的推进（布尔值）。
+    仅当 state_changes / relationship_changes / knowledge_changes / irreversible_consequences
+    四项均无有效增量时才为 false。重复了某个能力/角色/场景/描写本身不构成 false——
+    要看重复发生之后故事状态有没有发生新的变化。
+  - story_state_advance_reason: 一句话解释 story_state_advanced 的判定依据。
+  - chapter_function: 本章在整部故事中的叙事职责，{"primary": "", "secondary": ""}，
+    取值从以下选择：investigation / discovery / confrontation / negotiation /
+    relationship / transition / payoff / setup。
+    注意与 Novelty 检查输出的 chapter_engine 不同：chapter_engine 是本章驱动剧情的机制，
+    chapter_function 是本章承担的故事职责，两者不必一一对应。
+  - power_dependency: 本章是否依赖能力展示（"high"/"medium"/"low"/"none"）。
+    investigation / relationship / negotiation 等章节通常为 low 或 none。
+    power_system_score 低而 power_dependency 为 low/none 时，只要人物关系、信息推进、
+    冲突、情绪变化、后果提供了足够叙事价值，就不应判低质量。
 
   如果提供了【上一版评审】（不是"无"），说明你正在对重写稿做二次评审，
   必须额外输出以下字段，并重点检查：原问题是否解决、是否引入新问题、是否破坏了原本优秀的部分：
@@ -47,6 +78,18 @@ system: |
   - 核心事件：看完能否用一句话概括本章发生了什么，概括不出说明结构有问题
   - AI 味：解释过多、总结过多、形容词堆积、模板化句式、人物说话像说明书、每段强调"神秘"
   - 系统 UI 克制：系统面板/数值提示是否过多、像游戏日志（偶尔一条反馈可以，每个动作弹数值不行）
+
+  Narrative Progression 判定纪律：
+  - 不同 chapter_function 依赖不同类型的推进：investigation/discovery 可主要依赖
+    knowledge_changes 与 state_changes；relationship 主要依赖 relationship_changes；
+    confrontation 主要依赖 state_changes 与 irreversible_consequences；negotiation 主要依赖
+    relationship_changes 与 knowledge_changes；payoff 主要依赖 irreversible_consequences 与
+    knowledge_changes；setup 可推进状态或建立后续因果，但必须避免空转。
+    不要要求每章同时出现全部四类增量。
+  - 不要把"重复"直接判为"没有推进"：同一个能力反复出现但故事状态不断推进、同一个角色
+    反复出现但关系不断变化、同一个场景反复出现但承担的剧情功能变化——这些都是推进。
+  - 相对近期章节的重复性问题由另一项独立的 Novelty 检查负责；你的 narrative_progression
+    字段只回答"本章结束后故事状态是否真正推进"，不要与重复性检查混成一个分数。
 user: |
   【Story Bible】
   $bible
@@ -100,6 +143,15 @@ memory_system: |
      "recent_story_patterns": ["近两章的结构发动机与解决方式（供下一章规避）"],
      "repeated_elements_with_new_meaning": ["重复但产生新意义的元素（正面示范）"],
      "overused_patterns": ["已过度使用的模式（下一章必须规避）"]}
+  - narrative_progression: 本章的故事推进事实（基于正文记录，不是评价），
+    {"chapter_function": {"primary": "", "secondary": ""}，取值：investigation / discovery /
+     confrontation / negotiation / relationship / transition / payoff / setup，
+     "state_changes": ["本章结束后相比开始时，故事状态发生的变化（具体、可验证、影响后续）"],
+     "relationship_changes": ["人物关系变化，如'陌生 → 初步信任'；没有变化为空数组"],
+     "knowledge_changes": {"protagonist": [], "reader": [], "other_characters": []}，
+     "irreversible_consequences": ["已经发生、正常情况下无法简单恢复的后果"]}
+     注意：这里只记事实，不包含任何分数或评价——narrative_progression_score 等评分字段
+     属于 Editor 评审，不写入本结构。
 
   特别提醒：
   1. emotions_lost 与 costs_paid 必须与正文严格一致——这是防止"第一章典当了焦虑，
@@ -108,6 +160,8 @@ memory_system: |
   3. repetition_memory 在【此前记忆】基础上累积更新：recurring_elements 保留人物符号；
      recent_story_patterns 记录近两章发动机；overused_patterns 只列真正过度使用的模式。
   4. 若提供了【此前记忆】，在其基础上更新：延续人物状态曲线与未解决悬念，不凭空重置。
+  5. narrative_progression 只记录正文中真实发生的事实变化，不写分数、不写评价——
+     它是下一章大纲与评审判断"故事推进到哪里"的事实依据。
 memory_user: |
   【Story Bible】
   $bible
