@@ -1,0 +1,45 @@
+# AI 开发快速入口（新会话读完 CLAUDE.md + PROJECT_STATUS.md + 本文件即可动手）
+
+## 这个项目是什么
+
+AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bible → Chapter Card → **Card Gate 质检** → 写作 → 审稿/定点重写 → 一致性 → 记忆/新鲜度 → 导出。CLI 工具，无 Web。当前版本 V2.3 第一阶段（Card Gate）。
+
+## 任务 → 文件路由（改什么去哪）
+
+| 任务类型 | 位置 | 备注 |
+|---|---|---|
+| 改某 Agent 的判断/输出规则 | `prompts/<agent>.yaml` 优先，`agents/<agent>_agent.py` 兜底 | Prompt 是业务规则的主要载体 |
+| 改流程编排（加步骤/改顺序/重试） | `core/pipeline.py`（PipelineRunner） | Agent 互不调用，一切流程在这里 |
+| 改 LLM 调用/重试/成本统计 | `core/llm.py` | 所有模型调用唯一入口 |
+| 改章卡质检规则 | `prompts/card_gate.yaml` + `agents/card_gate.py`（结构化检查部分） | 注意：发动机/Hook 重复只警告不 FAIL |
+| 改数据库 | `database/schema.sql` | 需明确阶段需求才动，动完同步 ARCHITECTURE.md |
+| 改 CLI | `main.py` | demo=单章流程；run=连续生产 |
+| 改重写触发阈值 | `core/pipeline.py::REWRITE_SCORE_THRESHOLDS` + `need_rewrite()` | |
+| 改测试替身/共享夹具 | `tests/fakes.py` / `tests/fixtures.py` | 禁止在测试文件里再定义 FakeLLM |
+| 新增 Agent | `agents/<name>_agent.py` + `prompts/<name>.yaml` + 注册进 `agents/__init__.py` | 继承 BaseAgent |
+
+## 核心文件（改前必读）
+
+`core/pipeline.py`（编排）、`agents/base.py`（prompt 渲染 + memory_context）、`core/llm.py`（LLM 入口）、`core/story_bible.py`（Bible 存取）。其余按路由表读。
+
+## 不要随便修改的文件
+
+- `prompts/*.yaml` 的既有规则条款——每一条都是历次真机压测沉淀的教训（改前先看 CHANGELOG 对应条目）
+- `core/pipeline.py` 的 Card Gate 重试语义与 need_rewrite 阈值
+- 数据库 schema（books/chapters/reviews 被多处依赖）
+- `.env` / `data/` / `novels/`（密钥与运行时数据，已在 .gitignore）
+
+## 工作流约定
+
+1. 测试：`venv/Scripts/python.exe -m unittest discover -s tests`，基线 98 项全绿，交付前必须全绿；测试零真实 API 消耗
+2. 真机验证（demo/run）消耗真实 token，只在用户明确要求时执行；压测数据记入 PROJECT_STATUS.md
+3. 完成阶段后：更新 PROJECT_STATUS.md + CHANGELOG.md（日期/内容/文件/风险/测试结果）
+4. 每次修改前先想：会不会误伤"反创作警察"原则、会不会降低既有检查标准
+
+## 常见陷阱
+
+- Chapter Card 重试是**原地 UPDATE 同一行**（chapters 有 UNIQUE(book_id,chapter_no)），不要 INSERT 新行
+- reviews 表是审计总线：editor/consistency/memory/novelty/card_gate 各写各的 agent 标记；Publisher 只导出 editor+consistency
+- FakeLLM 按 prompt 关键词匹配：新增 Agent 的 prompt 不要与既有关键词（"生成 Chapter Card"、"Card Gate" 等）产生子串冲突
+- 章卡字段全表在 `agents/outline_agent.py::CHAPTER_CARD_KEYS`，加字段要同步 outline.yaml、fixtures、card_gate 检查
+- 时间判定是网文标准：分钟级出入是 warning，只有真矛盾才硬失败

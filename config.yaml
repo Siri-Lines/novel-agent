@@ -1,0 +1,36 @@
+# AI Novel Agent V1 全局配置
+
+app:
+  name: "AI Novel Agent"
+  version: "2.3.0"   # 里程碑版本以 PROJECT_STATUS.md / CHANGELOG.md 为准
+
+database:
+  path: "data/novel_agent.db"   # 相对项目根目录
+
+output:
+  novels_dir: "novels"          # Markdown 导出目录（相对项目根目录）
+
+llm:
+  # 留空则读取 .env 的 LLM_MODEL；填写则覆盖
+  model: ""
+  temperature: 0.7
+  max_tokens: 8192
+  timeout: 120
+  max_retries: 2            # 临时网络错误（连接失败/超时/429/5xx）最多重试次数
+  retry_base_delay: 2.0     # 首次重试等待秒数（指数退避）
+
+card_gate:
+  max_attempts: 2           # 章卡生成总次数上限（初始 1 次 + 重试 1 次）
+  max_tokens: 3000          # Card Gate 轻量判断输出上限（成本仍远低于 Writer）
+  temperature: 0.2
+
+writing:
+  target_words: 3000            # 每章目标字数（参考值，不硬性要求）
+  min_words: 2500               # 建议最低正常长度
+  max_words: 3500               # 主要控制上限（剧情完整优先，允许自然超出）
+
+pipeline:
+  allow_fallback: true          # 阶段失败时允许回退到上一阶段
+
+consistency:
+  pass_score: 80                # ConsistencyAgent 通过分数线

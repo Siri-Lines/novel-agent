@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 虚拟环境
+venv/
+.venv/
+
+# 密钥（只提交 .env.example）
+.env
+
+# 运行时数据
+data/
+
+# 生成的小说导出
+novels/*
+!novels/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+
+# Claude Code 本机会话配置（不属于项目源码）
+.claude/settings.local.json
