@@ -41,6 +41,22 @@ CARD = {
     "chapter_time_span": "约两小时",
 }
 
+# Card Compliance LLM 预设（V2.4 Phase A）：代码按三档/越权/节拍组装 card_compliance
+COMPLIANCE_OK = {
+    "hidden_info_assessment": [],
+    "unauthorized_expansions": [],
+    "missing_required_beats": [],
+}
+
+COMPLIANCE_FAIL = {
+    "hidden_info_assessment": [
+        {"item": "妹妹的秘密", "status": "leaked",
+         "reason": "旁白用确定结论句说出隐藏事实"},
+    ],
+    "unauthorized_expansions": [],
+    "missing_required_beats": [],
+}
+
 # Card Gate 质检结果预设（V2.3）：代码以 hard_errors 为最终判定依据
 GATE_PASS = {
     "passed": True,

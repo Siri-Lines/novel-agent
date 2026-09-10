@@ -15,7 +15,7 @@ from agents.editor_agent import EditorAgent
 from core.pipeline import PipelineRunner, need_rewrite
 from database.db import init_db
 from tests.fakes import GOOD_REVIEW, ScriptedLLM, StaticLLM
-from tests.fixtures import BIBLE, CARD, GATE_PASS
+from tests.fixtures import BIBLE, CARD, COMPLIANCE_OK, GATE_PASS
 
 CONFIG = {
     "output": {"novels_dir": str(Path(tempfile.mkdtemp()) / "out")},
@@ -211,7 +211,7 @@ class TestFlowCompatibility(unittest.TestCase):
     def test_produce_next_chapter_with_np_memory(self):
         book_id, _ = setup_book(self.db, status="CONSISTENCY_CHECK")
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(NP_REVIEW),
+            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(NP_REVIEW),
                             dict(CONSISTENCY_OK), dict(MEMORY_WITH_NP), dict(NOVELTY_OK)],
             chat_responses=["# 第二章正文"],
         )
@@ -224,7 +224,8 @@ class TestFlowCompatibility(unittest.TestCase):
         agents = {r["agent"] for r in self.db.execute(
             "SELECT agent FROM reviews WHERE chapter_id = ?", (result["chapter_id"],)
         ).fetchall()}
-        self.assertEqual(agents, {"editor", "consistency", "memory", "novelty", "card_gate"})
+        self.assertEqual(agents, {"editor", "consistency", "memory", "novelty",
+                                  "card_gate", "card_compliance"})
 
 
 if __name__ == "__main__":

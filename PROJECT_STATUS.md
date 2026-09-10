@@ -2,7 +2,7 @@
 
 ## 当前版本
 
-**V2.3 第二阶段（Narrative Progression）** — 交付于 2026-09-10，108/108 测试全绿，真机验证 Ch6 单样本通过（Ch7 因已知问题 #4 阻断，经确认停止验证）。
+**V2.4 Phase A（Card Compliance 观测性检查）** — 交付于 2026-09-10，131/131 测试全绿，真机审计 Book #8 全部 6 章。
 
 ## 已完成功能（按里程碑）
 
@@ -14,12 +14,13 @@
 | V2.2.1 | Outline 能力/机制边界规则（规则 12/13）；以"重复是否有增量"取代机械去重 |
 | V2.3 P1 | **Card Gate**（章卡质检，Writer 前拦截）+ DeepSeek 网络重试 + JSON 截断重试 |
 | V2.3 P2 | **Narrative Progression**：Editor 推进诊断 9 字段（状态/关系/知识/不可逆后果/推进分/chapter_function/power_dependency）+ "删除本章测试"判定 + novelty/NP 划界 + Chapter Memory narrative_progression 子对象 |
+| V2.4 PA | **Card Compliance**（正文 vs 章卡执行边界，只留痕不做 Gate）：三档 hidden 判定 + 确定性越权扫描 + 节拍兑现；Writer 注入隐藏信息执行边界 |
 
-## 最近一次修改（2026-09-10，V2.3 P2）
+## 最近一次修改（2026-09-10，V2.4 Phase A）
 
-- Narrative Progression：`prompts/editor.yaml`（主评审 +9 诊断字段与判定纪律、memory 模板 +narrative_progression 子对象）、`agents/editor_agent.py`（run/remember 保守 setdefault 兜底）、`tests/test_narrative_progression.py`（新增 10 项）
-- need_rewrite / REWRITE_SCORE_THRESHOLDS / Card Gate / schema / pipeline 编排：零改动
-- 真机验证：Book #8 续产 Ch6 成功（novelty=62 / NP=84 明确区分），Ch7 因 Ch6 Consistency 硬冲突（Writer 泄露便签内容）停止，经用户确认不再继续
+- Card Compliance：`prompts/editor.yaml`（compliance 模板）、`agents/editor_agent.py`（check_card_compliance + 结构预检）、`prompts/writer.yaml` + `agents/writer_agent.py`（隐藏信息执行边界渲染）、`core/pipeline.py`（edit_chapter 首次评审前调用，只留痕）、`main.py`（run 报告字段）、`tests/test_card_compliance.py`（新增 23 项）及 4 个既有测试文件的 LLM 序列适配
+- 零改动：need_rewrite / 阈值 / Card Gate / schema / 状态机 / Editor 评分 / Consistency 判定
+- 真机审计（Book #8 Ch1-6，7 次轻量调用）：Ch3 发现 1 处 information_hidden 泄露（P1 Consistency 未捕获）；其余 5 章通过；无文学表达误杀
 
 ## 压测基线（Book #8《情绪典当行》五章，2026-09-10）
 
@@ -30,13 +31,14 @@ Card Gate 五章全部放行（Ch5 章卡第 1 次被拦 3 个硬错误：未授
 1. 篇幅偏长：五章中 2 章 >4000 字（编辑判 OVER_TARGET_BUT_ACCEPTABLE），未硬砍剧情
 2. 场景级重复残留：封闭空间对峙、赵九经济施压连续 3-4 章（检测器已识别，未根除）
 3. 不依赖能力的章节 power 分偏低：Ch3 power=15、Ch6 power=55（power_dependency=medium），均重写 2 次未能拉升；power 阈值 65 未变（V2.3 P2 决策：NP/power_dependency 仅诊断，不软化阈值）
-4. Writer 执行纪律：曾用内心独白写确定结论句泄露 information_hidden；**Ch6 新案例**——章卡规定便签"只写有字不写具体内容"，正文写出完整内容导致 Consistency 硬冲突、Ch7 停止（规则已强化但仍有违例，需继续观察）
+4. Writer 执行纪律：曾用内心独白写确定结论句泄露 information_hidden；**Ch6 新案例**——章卡规定便签"只写有字不写具体内容"，正文写出完整内容导致 Consistency 硬冲突、Ch7 停止；**Ch3 历史泄露**——Compliance 真机审计发现 A-036 具体内容经对白+旁白确定兑现（P1 Consistency 未捕获）。规则已强化但仍有违例
 5. Consistency 分钟级时间差曾误判硬冲突（纪律表述已对齐，需继续观察）
-6. git 已有基线提交 0b97049（V2.3 P1）；P2 改动尚未提交，待人工确认后按阶段提交
+6. Compliance 已知盲区：只判节拍"缺失"不判伏笔"越写"（Ch6 便签过写仍由 Consistency 捕获）
+7. git：基线 0b97049（P1）、775a65a（P2）已提交；V2.4 Phase A 改动未提交，待人工确认
 
-## 下一阶段候选（V2.4 未定）
+## 下一阶段候选（V2.4 Phase B 未定）
 
-Writer 执行纪律治理（#4 再次出现，优先级最高）/ power 阈值与 power_dependency 联动评估 / 真机验证样本 B（relationship/negotiation 章节的 NP 表现，Ch7 未验证）/ Consistency 判定精度 / 篇幅控制 / 场景级重复治理。
+Phase B 决策（合规失败是否接入重写反馈闭环——需先积累 10-20 章真实数据）/ Writer 执行纪律治理（#4 优先级最高）/ power 阈值与 power_dependency 联动评估（等数据）/ 真机验证样本 B（relationship/negotiation 的 NP 表现）/ Consistency 判定精度 / 篇幅控制 / 场景级重复治理。
 
 ## 当前重要决策（长期有效）
 

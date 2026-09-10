@@ -1,4 +1,4 @@
-"""EditorAgent：商业网文编辑 + 剧情编辑 + AI 味检测器。
+"""EditorAgent：商业网文编辑 + 剧情编辑 + AI 味检测器 + 章卡执行合规检查器（V2.4）。
 
 输出：8 项结构化评分 + 信息过载/突兀专有名词/核心事件/下一章动力/篇幅判定，
 以及 Narrative Progression 诊断字段（状态/关系/知识/不可逆后果/推进分/chapter_function/power_dependency，V2.3 P2）。
@@ -10,6 +10,7 @@ import json
 from core.story_bible import load_story_bible
 
 from .base import BaseAgent
+from .card_gate import NEW_EXTENSION_PATTERNS, _flatten_text, _no_new_power_claimed
 
 
 class EditorAgent(BaseAgent):
@@ -130,6 +131,86 @@ class EditorAgent(BaseAgent):
         )
         self.db.commit()
         return memory
+
+    @staticmethod
+    def _compliance_structural_check(card: dict, content: str) -> dict:
+        """确定性越权扫描（零 token）：卡声称无新增能力时，扫描正文中的能力扩展措辞。"""
+        if not _no_new_power_claimed(card.get("power_system_change")):
+            return {"unauthorized_expansions": []}
+        text = _flatten_text(content)
+        hits = []
+        for pattern in NEW_EXTENSION_PATTERNS:
+            idx = text.find(pattern)
+            count = 0
+            while idx != -1 and count < 3:
+                snippet = text[max(0, idx - 15): idx + len(pattern) + 15]
+                hits.append(f"正文: …{snippet}…")
+                count += 1
+                idx = text.find(pattern, idx + len(pattern))
+        return {"unauthorized_expansions": hits}
+
+    def check_card_compliance(self, chapter_id: int, content: str | None = None) -> dict:
+        """Card Compliance（V2.4 Phase A）：正文是否忠实执行 Chapter Card。
+
+        只留痕（reviews agent='card_compliance'），不阻断流程、不触发重写、
+        不改变任何 Pipeline 决策。目标：先获得真实数据。
+        """
+        chapter = self.get_chapter(chapter_id)
+        content = content if content is not None else chapter["content"]
+        if not content:
+            raise ValueError(f"chapter {chapter_id} 还没有正文")
+        bible = load_story_bible(self.db, chapter["book_id"])
+        card = json.loads(chapter["chapter_card"])
+
+        structural = self._compliance_structural_check(card, content)
+
+        cfg = self.config.get("card_compliance", {})
+        result = self.llm.chat_json(self.messages_from(
+            system_key="compliance_system", user_key="compliance_user",
+            card=json.dumps(card, ensure_ascii=False),
+            bible=json.dumps(bible, ensure_ascii=False),
+            memory=self.memory_context(chapter["book_id"], chapter["chapter_no"]),
+            structural_findings=json.dumps(structural, ensure_ascii=False),
+            content=content,
+        ), temperature=cfg.get("temperature", 0.2),
+            max_tokens=cfg.get("max_tokens", 2000))
+
+        assessment = result.get("hidden_info_assessment") or []
+        for item in assessment:
+            if isinstance(item, dict):
+                item.setdefault("item", "")
+                item.setdefault("reason", "")
+        leaks = [{"item": i.get("item", ""), "reason": i.get("reason", "")}
+                 for i in assessment if isinstance(i, dict) and i.get("status") == "leaked"]
+        expansions = (list(structural["unauthorized_expansions"])
+                      + list(result.get("unauthorized_expansions") or []))
+        missing = list(result.get("missing_required_beats") or [])
+        violations = (
+            [{"type": "hidden_info_leak", **v} for v in leaks]
+            + [{"type": "unauthorized_expansion", "description": v} for v in expansions]
+            + [{"type": "missing_required_beat", "description": v} for v in missing]
+        )
+        payload = {
+            "card_compliance": {
+                "passed": not violations,
+                "violations": violations,
+                "hidden_info_leaks": leaks,
+                "unauthorized_expansions": expansions,
+                "missing_required_beats": missing,
+            },
+            "hidden_info_assessment": assessment,
+        }
+        self.db.execute(
+            "INSERT INTO reviews (book_id, chapter_id, agent, score, issues, summary) "
+            "VALUES (?, ?, 'card_compliance', ?, ?, ?)",
+            (chapter["book_id"], chapter_id,
+             100 if payload["card_compliance"]["passed"] else 0,
+             json.dumps(payload, ensure_ascii=False),
+             f"Card Compliance {'通过' if payload['card_compliance']['passed'] else '未通过'}"
+             f"（泄露 {len(leaks)} / 越权 {len(expansions)} / 缺失节拍 {len(missing)}）"),
+        )
+        self.db.commit()
+        return payload
 
     def check_novelty(self, chapter_id: int) -> dict:
         """新鲜度检查：对比此前各章记忆，判断本章是否真的推进了故事。写入 reviews（agent='novelty'）。"""

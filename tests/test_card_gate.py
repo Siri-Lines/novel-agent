@@ -19,7 +19,7 @@ from core.pipeline import CardGateFailedError, Pipeline, PipelineRunner, Stage
 from core.story_bible import save_story_bible
 from database.db import init_db
 from tests.fakes import GOOD_REVIEW, RecordingLLM, StaticLLM
-from tests.fixtures import BIBLE, CARD, GATE_FAIL, GATE_PASS
+from tests.fixtures import BIBLE, CARD, COMPLIANCE_OK, GATE_FAIL, GATE_PASS
 
 CONSISTENCY_OK = {"score": 90, "hard_conflicts": [], "warnings": [], "suggestions": []}
 MEMORY = {
@@ -324,7 +324,7 @@ class TestOutlineRetryLoop(unittest.TestCase):
         card2 = {**CARD, "title": "觉醒修正版"}
         llm = RecordingLLM(
             json_responses=[dict(CARD), dict(GATE_FAIL), card2, dict(GATE_PASS),
-                            dict(GOOD_REVIEW), dict(CONSISTENCY_OK),
+                            dict(COMPLIANCE_OK), dict(GOOD_REVIEW), dict(CONSISTENCY_OK),
                             dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )

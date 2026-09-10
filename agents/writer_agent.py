@@ -30,6 +30,7 @@ class WriterAgent(BaseAgent):
         content = self.llm.chat(self.messages(
             bible=json.dumps(bible, ensure_ascii=False),
             card=json.dumps(card, ensure_ascii=False),
+            hidden_info_boundary=self._hidden_info_boundary(card),
             memory=self.memory_context(book_id, chapter["chapter_no"]),
             prev_summary=self._prev_summary(prev_rows),
             target_words=target_words,
@@ -63,6 +64,7 @@ class WriterAgent(BaseAgent):
             system_key="rewrite_system", user_key="rewrite_user",
             bible=json.dumps(bible, ensure_ascii=False),
             card=json.dumps(card, ensure_ascii=False),
+            hidden_info_boundary=self._hidden_info_boundary(card),
             prev_summary=self._prev_summary(prev_rows),
             original_chapter=chapter["content"] or "",
             editor_review=json.dumps(review, ensure_ascii=False),
@@ -70,6 +72,20 @@ class WriterAgent(BaseAgent):
             min_words=min_words,
             max_words=max_words,
         ))
+
+    @staticmethod
+    def _hidden_info_boundary(card: dict) -> str:
+        """由 information_hidden 逐条渲染"可以怀疑、不能确认"的负向约束（V2.4）。"""
+        items = card.get("information_hidden") or []
+        if not items:
+            return "（本章无隐藏信息约束）"
+        lines = ["原则：可以让读者怀疑，不能让正文替读者确认。"]
+        for i, item in enumerate(items, 1):
+            lines.append(f"{i}. 《{item}》")
+            lines.append("   允许：行为异常、环境线索、不完整信息、欲言又止、"
+                         "文学留白等自然暗示，让读者产生怀疑。")
+            lines.append("   禁止：旁白、对白、内心独白用确定性语言直接说出或确认该隐藏事实。")
+        return "\n".join(lines)
 
     @staticmethod
     def _prev_rows(db, book_id: int, chapter_no: int):

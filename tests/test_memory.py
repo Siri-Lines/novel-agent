@@ -11,7 +11,7 @@ from agents.editor_agent import EditorAgent
 from core.pipeline import Pipeline, PipelineRunner, Stage
 from database.db import init_db
 from tests.fakes import GOOD_REVIEW, ScriptedLLM
-from tests.fixtures import BIBLE, CARD, GATE_PASS
+from tests.fixtures import BIBLE, CARD, COMPLIANCE_OK, GATE_PASS
 
 MEMORY = {
     "chapter_number": 99,  # 故意写错，代码应强制以数据库为准
@@ -161,7 +161,7 @@ class TestMultiChapter(unittest.TestCase):
 
     def test_produce_next_chapter_full_flow(self):
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(GOOD_REVIEW),
+            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
                             dict(CONSISTENCY_OK), dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )
@@ -170,6 +170,7 @@ class TestMultiChapter(unittest.TestCase):
         self.assertEqual(result["consistency"]["passed"], True)
         self.assertEqual(result["novelty"]["novelty_score"], 85)
         self.assertTrue(result["card_gate"]["passed"])
+        self.assertTrue(result["edit"]["compliance"]["card_compliance"]["passed"])
         self.assertEqual(result["card_gate_attempts"], 1)
         self.assertEqual(runner.pipeline.current_stage(book_id), Stage.CONSISTENCY_CHECK)
         # 第二章全部产物落库
@@ -180,11 +181,12 @@ class TestMultiChapter(unittest.TestCase):
         agents = {r["agent"] for r in self.db.execute(
             "SELECT agent FROM reviews WHERE chapter_id = ?", (result["chapter_id"],)
         ).fetchall()}
-        self.assertEqual(agents, {"editor", "consistency", "memory", "novelty", "card_gate"})
+        self.assertEqual(agents, {"editor", "consistency", "memory", "novelty",
+                                  "card_gate", "card_compliance"})
 
     def test_produce_next_chapter_consistency_fail(self):
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(GOOD_REVIEW),
+            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
                             dict(CONSISTENCY_FAIL), dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )
@@ -200,7 +202,7 @@ class TestMultiChapter(unittest.TestCase):
     def test_existing_chapter_raises(self):
         book_id, _ = setup_book(self.db)
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(GOOD_REVIEW),
+            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
                             dict(CONSISTENCY_OK), dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )

@@ -66,6 +66,9 @@ user: |
   【Chapter Card】
   $card
 
+  【本章隐藏信息执行边界】
+  $hidden_info_boundary
+
   【前文记忆】（此前各章结构化 Chapter Memory）
   $memory
 
@@ -108,6 +111,9 @@ rewrite_user: |
 
   【Chapter Card】
   $card
+
+  【本章隐藏信息执行边界】
+  $hidden_info_boundary
 
   【前文摘要】
   $prev_summary

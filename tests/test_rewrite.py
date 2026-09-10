@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.pipeline import Pipeline, PipelineRunner, Stage, need_rewrite
 from database.db import init_db
 from tests.fakes import BAD_REVIEW, GOOD_REVIEW, ScriptedLLM
-from tests.fixtures import BIBLE, CARD
+from tests.fixtures import BIBLE, CARD, COMPLIANCE_OK
 
 
 def make_db():
@@ -117,7 +117,7 @@ class TestEditLoop(unittest.TestCase):
         ).fetchone()["content"]
 
     def test_no_rewrite_needed(self):
-        result = self._run(ScriptedLLM(json_responses=[dict(GOOD_REVIEW)]))
+        result = self._run(ScriptedLLM(json_responses=[dict(COMPLIANCE_OK), dict(GOOD_REVIEW)]))
         self.assertEqual(result["rewrite_count"], 0)
         self.assertEqual(result["final_version"], "original")
         self.assertEqual(self._stage(), Stage.EDITING)
@@ -125,7 +125,7 @@ class TestEditLoop(unittest.TestCase):
 
     def test_one_rewrite(self):
         llm = ScriptedLLM(
-            json_responses=[dict(BAD_REVIEW), dict(GOOD_REVIEW)],
+            json_responses=[dict(COMPLIANCE_OK), dict(BAD_REVIEW), dict(GOOD_REVIEW)],
             chat_responses=["# 重写1"],
         )
         result = self._run(llm)
@@ -135,7 +135,7 @@ class TestEditLoop(unittest.TestCase):
 
     def test_two_rewrites(self):
         llm = ScriptedLLM(
-            json_responses=[dict(BAD_REVIEW), dict(BAD_REVIEW), dict(GOOD_REVIEW)],
+            json_responses=[dict(COMPLIANCE_OK), dict(BAD_REVIEW), dict(BAD_REVIEW), dict(GOOD_REVIEW)],
             chat_responses=["# 重写1", "# 重写2"],
         )
         result = self._run(llm)
@@ -146,7 +146,7 @@ class TestEditLoop(unittest.TestCase):
     def test_max_rewrites_capped(self):
         # 三次评审都触发重写：最多重写 2 次，最后一次评审作为最终评审
         llm = ScriptedLLM(
-            json_responses=[dict(BAD_REVIEW), dict(BAD_REVIEW), dict(BAD_REVIEW)],
+            json_responses=[dict(COMPLIANCE_OK), dict(BAD_REVIEW), dict(BAD_REVIEW), dict(BAD_REVIEW)],
             chat_responses=["# 重写1", "# 重写2"],
         )
         result = self._run(llm)
@@ -158,7 +158,7 @@ class TestEditLoop(unittest.TestCase):
     def test_worse_score_keeps_previous(self):
         worse = {**GOOD_REVIEW, "overall_score": 60}
         llm = ScriptedLLM(
-            json_responses=[dict(BAD_REVIEW), worse],
+            json_responses=[dict(COMPLIANCE_OK), dict(BAD_REVIEW), worse],
             chat_responses=["# 重写1", "# 不应被调用的重写2"],
         )
         result = self._run(llm)
@@ -173,7 +173,7 @@ class TestEditLoop(unittest.TestCase):
             "new_problems_introduced": ["引入新设定"],
         }
         llm = ScriptedLLM(
-            json_responses=[dict(BAD_REVIEW), with_new_problems],
+            json_responses=[dict(COMPLIANCE_OK), dict(BAD_REVIEW), with_new_problems],
             chat_responses=["# 重写1", "# 不应被调用的重写2"],
         )
         result = self._run(llm)
@@ -183,7 +183,7 @@ class TestEditLoop(unittest.TestCase):
 
     def test_reviews_persisted_with_versions(self):
         llm = ScriptedLLM(
-            json_responses=[dict(BAD_REVIEW), dict(GOOD_REVIEW)],
+            json_responses=[dict(COMPLIANCE_OK), dict(BAD_REVIEW), dict(GOOD_REVIEW)],
             chat_responses=["# 重写1"],
         )
         self._run(llm)

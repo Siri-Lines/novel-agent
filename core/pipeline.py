@@ -291,6 +291,11 @@ class PipelineRunner:
         versions = {"original": row["content"] or ""}
         reviews: dict[str, dict] = {}
 
+        # Card Compliance（V2.4 Phase A）：Writer 之后、首次评审之前检查正文是否越界执行章卡。
+        # 只留痕（reviews agent='card_compliance'），不阻断、不触发重写、不影响任何判定。
+        compliance = self.agents["editor"].check_card_compliance(
+            chapter_id, content=versions["original"]
+        )
         review = self.agents["editor"].run(
             chapter_id, content=versions["original"], version_label="original"
         )
@@ -323,6 +328,7 @@ class PipelineRunner:
             "final_version": current_label,
             "rewrite_count": len(versions) - 1,
             "all_reviews": reviews,
+            "compliance": compliance,
         }
 
     @staticmethod

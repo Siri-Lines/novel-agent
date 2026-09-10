@@ -2,6 +2,13 @@
 
 格式：日期 / 版本 / 修改内容 / 涉及文件 / 风险 / 测试结果。
 
+## 2026-09-10 · V2.4 Phase A（Card Compliance 观测性检查）
+
+- **内容**：EditorAgent 新增 check_card_compliance()：复用 Card Gate 的 NEW_EXTENSION_PATTERNS/NO_NEW_POWER_MARKERS 做零 token 确定性越权扫描（卡声称无新增能力时扫描正文扩展措辞，每模式上限 3 条），轻量 LLM 做三档判定——information_hidden 逐条 unmentioned/implied/leaked（"可以让读者怀疑，不能让正文替读者确认"）、能力/机制越权、main_event/payoff/foreshadowing 节拍兑现（文学化执行豁免）。代码确定性组装 card_compliance{passed, violations, hidden_info_leaks, unauthorized_expansions, missing_required_beats} + hidden_info_assessment，写入 reviews agent='card_compliance'（不改 schema）。edit_chapter 在首次评审前调用（Writer→Editor 之间），**只留痕：不阻断、不触发重写、不改 need_rewrite、不改状态机、不改 Editor 评分**。Writer 输入新增"本章隐藏信息执行边界"（由 information_hidden 代码渲染逐条"允许怀疑/禁止确认"约束，run 与 rewrite 均注入，零新增 LLM 调用，非关键词黑名单）。
+- **文件**：prompts/editor.yaml（compliance 模板）、prompts/writer.yaml、agents/editor_agent.py、agents/writer_agent.py、core/pipeline.py（edit_chapter 一处 + 返回值）、main.py（run 报告字段）、tests/fixtures.py（COMPLIANCE_OK/FAIL）、tests/test_card_compliance.py（新增）；tests/test_rewrite.py、tests/test_memory.py、tests/test_narrative_progression.py、tests/test_card_gate.py（LLM 序列适配合规调用）
+- **风险**：低。不新增 Agent、不改 schema、不改变任何既有判定。真机审计 Book #8 Ch1-6（7 次调用，控制成本）：**Ch3 发现 1 处 information_hidden 泄露**（A-036 具体内容经对白+旁白确定兑现，P1 Consistency 未捕获——Compliance 与 Consistency 互补价值得到验证）；其余 5 章通过；无正常文学表达误杀（推测句/假设语气/视觉关联均正确放行）。已知盲区：Ch6 便签"越写伏笔内容"不在 Compliance 范围（检查只判"缺失"不判"越写"），仍由 Consistency 捕获。
+- **测试**：131/131 全绿（原 108 项全部保持 + 新增 23 项）。
+
 ## 2026-09-10 · V2.3 第二阶段（Narrative Progression）
 
 - **内容**：Editor 主评审新增 9 个 Narrative Progression 诊断字段：state_changes / relationship_changes / knowledge_changes（protagonist/reader/other_characters 三分）/ irreversible_consequences / narrative_progression_score / story_state_advanced / story_state_advance_reason / chapter_function（primary+secondary，8 枚举）/ power_dependency（high/medium/low/none）。Prompt 引入"删除本章测试"作为推进判定方法；四类增量按 chapter_function 分工、不强制齐全；确立"重复不是问题，没有叙事增量才是问题"；与 Novelty 严格划界（novelty=相对近期章节的重复模式，NP=本章结束后故事状态的绝对推进）。Chapter Memory 新增 narrative_progression 子对象（仅记事实、不含评分），经 memory_context 自动注入下一章 Outline/Writer/质检/一致性。need_rewrite 与 REWRITE_SCORE_THRESHOLDS 完全未动，NP 仅作诊断与审计数据，不构成 Gate。代码对全部新字段保守 setdefault 兜底（缺失按"无推进证据"处理）。

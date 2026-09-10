@@ -254,6 +254,7 @@ def cmd_run(args) -> None:
                 "rewrite_count": r["edit"]["rewrite_count"],
                 "final_version": r["edit"]["final_version"],
                 "consistency_score": r["consistency"].get("score"),
+                "card_compliance": r["edit"]["compliance"]["card_compliance"],
                 "novelty_score": r["novelty"].get("novelty_score"),
                 "repeated_patterns": r["novelty"].get("repeated_patterns"),
                 "card_gate": {"passed": gate["passed"], "attempts": r["card_gate_attempts"],
