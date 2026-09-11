@@ -199,7 +199,7 @@ class TestComplianceDoesNotBlock(unittest.TestCase):
     def test_failure_does_not_block_production(self):
         book_id, _ = setup_book(self.db, status="CONSISTENCY_CHECK")
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_FAIL),
+            json_responses=[{**CARD, "elapsed_days": 0.1}, dict(GATE_PASS), dict(COMPLIANCE_FAIL),
                             dict(GOOD_REVIEW), dict(CONSISTENCY_OK),
                             dict(MEMORY_OK), dict(NOVELTY_OK)],
             chat_responses=["# 第二章正文"],

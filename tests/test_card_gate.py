@@ -321,7 +321,7 @@ class TestOutlineRetryLoop(unittest.TestCase):
         return PipelineRunner(self.db, llm, CONFIG)
 
     def test_retry_then_pass_enters_writer(self):
-        card2 = {**CARD, "title": "觉醒修正版"}
+        card2 = {**CARD, "title": "觉醒修正版", "elapsed_days": 0.1}
         llm = RecordingLLM(
             json_responses=[dict(CARD), dict(GATE_FAIL), card2, dict(GATE_PASS),
                             dict(COMPLIANCE_OK), dict(GOOD_REVIEW), dict(CONSISTENCY_OK),

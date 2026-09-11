@@ -6,6 +6,7 @@ Chapter Card 回答"这一章为什么值得读、哪些信息必须呈现、哪
 import json
 
 from core.story_bible import load_story_bible
+from core.timeline import coord_text, load_prev_card
 
 from .base import BaseAgent
 
@@ -16,6 +17,7 @@ CHAPTER_CARD_KEYS = (
     "emotional_curve", "payoff", "foreshadowing_added", "foreshadowing_paid",
     "next_chapter_question", "max_words", "characters", "locations",
     "time_anchor", "previous_chapter_time", "chapter_time_span",
+    "elapsed_days", "duration_hours",
 )
 
 
@@ -27,11 +29,14 @@ class OutlineAgent(BaseAgent):
         """生成 Chapter Card。首次生成插入新章节行；重试（chapter_id 给定）时
         更新同一行 chapter_card，并把 Card Gate 失败原因注入 Prompt 要求逐条修复。"""
         bible = load_story_bible(self.db, book_id)
+        prev_card = load_prev_card(self.db, book_id, chapter_no)
         card = self.llm.chat_json(self.messages(
             bible=json.dumps(bible, ensure_ascii=False),
             chapter_no=chapter_no,
             memory=self.memory_context(book_id, chapter_no),
             gate_feedback=json.dumps(gate_feedback, ensure_ascii=False) if gate_feedback else "无",
+            prev_time_coord=coord_text(prev_card) if prev_card else
+            "（本章为第一章，elapsed_days 从 0 起算）",
         ))
         missing = [k for k in CHAPTER_CARD_KEYS if k not in card]
         if missing:

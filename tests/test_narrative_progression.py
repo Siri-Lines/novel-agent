@@ -211,7 +211,7 @@ class TestFlowCompatibility(unittest.TestCase):
     def test_produce_next_chapter_with_np_memory(self):
         book_id, _ = setup_book(self.db, status="CONSISTENCY_CHECK")
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(NP_REVIEW),
+            json_responses=[{**CARD, "elapsed_days": 0.1}, dict(GATE_PASS), dict(COMPLIANCE_OK), dict(NP_REVIEW),
                             dict(CONSISTENCY_OK), dict(MEMORY_WITH_NP), dict(NOVELTY_OK)],
             chat_responses=["# 第二章正文"],
         )

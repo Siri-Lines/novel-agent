@@ -39,6 +39,8 @@ CARD = {
     "time_anchor": "当天深夜",
     "previous_chapter_time": "第一章同日夜晚",
     "chapter_time_span": "约两小时",
+    "elapsed_days": 0,
+    "duration_hours": 2,
 }
 
 # Card Compliance LLM 预设（V2.4 Phase A）：代码按三档/越权/节拍组装 card_compliance

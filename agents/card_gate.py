@@ -12,6 +12,7 @@ passed 只由 hard_errors 决定；发动机重复/Hook 同构等一律走 warni
 import json
 
 from core.story_bible import load_story_bible, pick
+from core.timeline import load_prev_card, validate_timeline
 
 from .base import BaseAgent
 
@@ -62,8 +63,10 @@ def _error(check: str, description: str, evidence: str = "", fix_hint: str = "")
 class CardGateAgent(BaseAgent):
     name = "card_gate"
 
-    def structural_check(self, bible: dict, card: dict) -> dict:
-        """确定性规则检查（零 token）：时间字段完整性、能力扩展自相矛盾、Bible 成员校验。"""
+    def structural_check(self, bible: dict, card: dict,
+                         prev_card: dict | None = None) -> dict:
+        """确定性规则检查（零 token）：时间字段完整性、时间坐标算术（V2.7 策略1）、
+        能力扩展自相矛盾、Bible 成员校验。"""
         hard_errors, warnings = [], []
 
         for key in TIME_FIELDS:
@@ -74,6 +77,9 @@ class CardGateAgent(BaseAgent):
                     evidence=f"{key} 为空",
                     fix_hint=f"补写 {key}，并与上一章时间衔接",
                 ))
+
+        # 时间坐标算术校验（V2.7 策略1）：倒流/非数值/非正时长 → hard error
+        hard_errors.extend(validate_timeline(prev_card, card))
 
         pcs = card.get("power_system_change")
         if _no_new_power_claimed(pcs):
@@ -135,13 +141,14 @@ class CardGateAgent(BaseAgent):
         chapter_no = card.get("chapter_no") or 1
         bible = load_story_bible(self.db, book_id)
 
-        structural = self.structural_check(bible, card)
-
         prev_row = self.db.execute(
             "SELECT chapter_card FROM chapters WHERE book_id = ? AND chapter_no = ?",
             (book_id, chapter_no - 1),
         ).fetchone()
         previous_card = prev_row["chapter_card"] if prev_row else "（无，本章为第一章）"
+        prev_card_dict = load_prev_card(self.db, book_id, chapter_no)
+
+        structural = self.structural_check(bible, card, prev_card=prev_card_dict)
 
         gate_cfg = self.config.get("card_gate", {})
         result = self.llm.chat_json(self.messages(

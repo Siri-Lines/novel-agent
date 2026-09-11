@@ -161,7 +161,7 @@ class TestMultiChapter(unittest.TestCase):
 
     def test_produce_next_chapter_full_flow(self):
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
+            json_responses=[{**CARD, "elapsed_days": 0.1}, dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
                             dict(CONSISTENCY_OK), dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )
@@ -186,7 +186,7 @@ class TestMultiChapter(unittest.TestCase):
 
     def test_produce_next_chapter_consistency_fail(self):
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
+            json_responses=[{**CARD, "elapsed_days": 0.1}, dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
                             dict(CONSISTENCY_FAIL), dict(CONFIRMATION_CONFIRM),
                             dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
@@ -203,7 +203,7 @@ class TestMultiChapter(unittest.TestCase):
     def test_existing_chapter_raises(self):
         book_id, _ = setup_book(self.db)
         llm = ScriptedLLM(
-            json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
+            json_responses=[{**CARD, "elapsed_days": 0.1}, dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
                             dict(CONSISTENCY_OK), dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )

@@ -207,11 +207,18 @@ def cmd_run(args) -> None:
                 r = runner.produce_next_chapter(book_id, no)
             except CardGateFailedError as e:
                 print(f"  [!!] Card Gate 连续失败，第 {no} 章未进入 Writer：")
-                gate_failures.append({"chapter_no": no, "attempts": e.attempts})
+                gate_failures.append({"chapter_no": no, "attempts": e.attempts,
+                                      "conflict_summary": e.conflict_summary})
                 for g in e.attempts:
                     print(f"      第 {g.get('attempt')} 次质检：{len(g.get('hard_errors') or [])} 个硬错误")
                     for err in g.get("hard_errors") or []:
                         print(f"        - [{err.get('check')}] {err.get('description')}")
+                if e.conflict_summary:
+                    print("      最小冲突集（去重合并，供人工决策）：")
+                    for err in e.conflict_summary:
+                        print(f"        * [{err.get('check')}] {err.get('description')}")
+                        if err.get("fix_hint"):
+                            print(f"          修法: {err['fix_hint']}")
                 break
             gate = r["card_gate"]
             print(f"  Card Gate: {'通过' if gate['passed'] else '未通过'}（第 {r['card_gate_attempts']} 次尝试）"
@@ -269,6 +276,8 @@ def cmd_run(args) -> None:
                 "time_anchor": r["card"].get("time_anchor"),
                 "previous_chapter_time": r["card"].get("previous_chapter_time"),
                 "chapter_time_span": r["card"].get("chapter_time_span"),
+                "elapsed_days": r["card"].get("elapsed_days"),
+                "duration_hours": r["card"].get("duration_hours"),
                 "power_system_change": r["card"].get("power_system_change"),
                 "memory": r["memory"],
             })

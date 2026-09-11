@@ -65,11 +65,32 @@ class CardGateFailedError(RuntimeError):
     """Chapter Card 连续未通过 Card Gate，章节未进入 Writer（V2.3）。
 
     attempts 保留每次质检结果（含失败原因），供上层报告与清理。
+    conflict_summary（V2.7 策略2）为去重合并后的最小冲突集：
+    两次尝试的全部 hard_errors 按 (check, description) 去重，
+    附 fix_hint，供人工决策（Ch10 式升级路径）。
     """
 
-    def __init__(self, message: str, attempts: list[dict] | None = None):
+    def __init__(self, message: str, attempts: list[dict] | None = None,
+                 conflict_summary: list[dict] | None = None):
         super().__init__(message)
         self.attempts = attempts or []
+        self.conflict_summary = conflict_summary or []
+
+
+def summarize_gate_conflicts(attempts: list[dict]) -> list[dict]:
+    """把多次质检的 hard_errors 去重合并为最小冲突集（零 LLM，纯代码）。"""
+    seen: dict[tuple, dict] = {}
+    for gate in attempts:
+        for err in gate.get("hard_errors") or []:
+            key = (err.get("check"), err.get("description"))
+            if key not in seen:
+                seen[key] = {
+                    "check": err.get("check"),
+                    "description": err.get("description"),
+                    "evidence": err.get("evidence") or "",
+                    "fix_hint": err.get("fix_hint") or "",
+                }
+    return list(seen.values())
 
 
 def need_rewrite(review: dict) -> bool:
@@ -260,6 +281,7 @@ class PipelineRunner:
             f"book {book_id} 第 {chapter_no} 章 Chapter Card 连续 {self.max_card_attempts} 次未通过 Card Gate，"
             f"未进入 Writer",
             attempts=attempts,
+            conflict_summary=summarize_gate_conflicts(attempts),
         )
 
     def write_chapter(self, chapter_id: int) -> str:
