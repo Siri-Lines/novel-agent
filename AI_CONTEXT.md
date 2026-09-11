@@ -41,5 +41,6 @@ AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bibl
 - Chapter Card 重试是**原地 UPDATE 同一行**（chapters 有 UNIQUE(book_id,chapter_no)），不要 INSERT 新行
 - reviews 表是审计总线：editor/consistency/memory/novelty/card_gate 各写各的 agent 标记；Publisher 只导出 editor+consistency
 - FakeLLM 按 prompt 关键词匹配：新增 Agent 的 prompt 不要与既有关键词（"生成 Chapter Card"、"Card Gate" 等）产生子串冲突
+- **V2.4 B0 起 Consistency 有候选时会有第二次 LLM 调用**：初检关键词"一致性审查员"、确认关键词"硬冲突二次确认"（两者不得出现在对方模板中）；ScriptedLLM 序列需在 CONSISTENCY_FAIL 后插入确认响应；confirmation 模板见 prompts/consistency.yaml，确认层 temperature 0.2（config.yaml consistency.confirmation）
 - 章卡字段全表在 `agents/outline_agent.py::CHAPTER_CARD_KEYS`，加字段要同步 outline.yaml、fixtures、card_gate 检查
 - 时间判定是网文标准：分钟级出入是 warning，只有真矛盾才硬失败

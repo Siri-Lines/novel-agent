@@ -2,7 +2,19 @@
 
 ## 当前版本
 
-**V2.4 Phase A（Card Compliance 观测性检查）** — 交付于 2026-09-10，131/131 测试全绿，真机审计 Book #8 全部 6 章。
+**V2.6 W3（Writer Reliability Probe，2026-09-11 完成，裁决 CONDITIONAL PASS）** — Book #8 Ch7-9 纯 Level 0 连续生产（零人工干预、干预率 0%）：hidden-info 违规 0/3（W2 的 Ch3 泄露/Ch6 过写同源风险**未复现**）；Writer 约束违规 1 次（Ch9 初稿漏执行 main_event 三节拍）被 Compliance+Editor 双捕获、重写闭环自动修复；时间锚点漂移 2 项（Ch7 正文内部"二十分钟 vs 明天午夜"矛盾、Ch9 超卡 span）未被下游捕获。**Ch10 在 Card Gate 被连续 2 次拦截（Outline 时间锚点推理失败，Writer 未调用）——生产链新瓶颈=Outline 层的章卡时间一致性随章节累积恶化**。裁决依据：轻微违规+自动修复+零人工+无同源违规复现+质量稳定=CONDITIONAL PASS；未达 PASS 因 Ch7-10 未全部生产且时间纪律有漏网。20K 商业试验是否进入由项目负责人裁决；Ch10 重试需人工决策（行状态 CARD_GATE_FAILED）。
+
+**V2.6 Phase A+（2026-09-11 实验完成 + 无偏复核完成，决策 CONDITIONAL）** — 跨样本实验（西幻《灰烬男爵》+修仙样本，强制盲评）：**全部有效样本（情绪典当行 +26 / 灰烬男爵 +34 / 长生剑匣 +33）B（研究组）> A 且均带戏剧性发现**。方法学污染已确认并裁定：修仙样本"青匣剑歌"系检索后反向筛选的干净书名（+25），以原名《长生剑匣》无偏重跑后 delta=+33（51→84）——落在灰烬男爵戏剧性区间，"无戏剧性对照组"不成立。**关键缺口：从未验证过"研究包平淡无奇（无决定性发现）时研究是否仍有价值"这一更常见场景**——Phase B 决策前必须补一个真正未经筛选、接受任何检索结果的干净样本。跨样本稳定提升维度=竞争识别/同质化识别/编辑决策价值/投稿价值；稿件内部诊断维度增量小。瓶颈收敛为：检索供给成本（CC 手工 30-40 分钟/样本，WB 通道不可靠）。下一步=补无戏剧性随机样本 + Automated Research Reproduction POC，均未自行启动。
+
+**V2.6 Phase A（2026-09-11 实验完成，决策 PASS）** — 强制盲评证明：真实市场研究包使 MarketAgent 判断价值 52→78/100（10/10 维度不劣），并回答了"同名竞品已存在、该不该避名"这一纯模型知识无法回答的生死级问题；瓶颈=检索供给链。检索生产化方式待用户决策，未进入 Phase B。
+
+**V2.6 MarketAgent Capability POC（2026-09-11 实验完成，决策 FAIL，只读实验零代码改动）** — 现有 MarketAgent 无法完成市场研究：0/7 研究能力、零证据链、输出为无来源的"看起来很专业"话术；同模型在证据纪律下诚实降级为全 C 级（瓶颈=检索层缺失，非模型能力）。最小增强提案已给出，未实施，待用户决策。
+
+**V2.5 Phase 1-B（Consistency type-2 执行要求边界修复，2026-09-11 验收 PASS）** — 146/146 测试全绿；Card execution omission 已从 Consistency HARD 迁移至 Card Compliance（missing_required_beat 成功接管）；六类真实冲突 Recall 全部 6/6 保持；12 负样本零新增 FP。Phase 2 / 5-chapter ×3 / 30-chapter validation 均未启动，待用户决策。
+
+前置：V2.5 Phase 1 Recall Validation（CONDITIONAL）与 V2.4 B0（Ch6 同输入 ×3 final PASS 3/3）。
+
+前置里程碑：V2.4 Phase A（Card Compliance 观测性检查）— 交付于 2026-09-10，131/131 测试全绿，真机审计 Book #8 全部 6 章。
 
 ## 已完成功能（按里程碑）
 
@@ -15,6 +27,7 @@
 | V2.3 P1 | **Card Gate**（章卡质检，Writer 前拦截）+ DeepSeek 网络重试 + JSON 截断重试 |
 | V2.3 P2 | **Narrative Progression**：Editor 推进诊断 9 字段（状态/关系/知识/不可逆后果/推进分/chapter_function/power_dependency）+ "删除本章测试"判定 + novelty/NP 划界 + Chapter Memory narrative_progression 子对象 |
 | V2.4 PA | **Card Compliance**（正文 vs 章卡执行边界，只留痕不做 Gate）：三档 hidden 判定 + 确定性越权扫描 + 节拍兑现；Writer 注入隐藏信息执行边界 |
+| V2.4 B0 | **Consistency 硬冲突二次确认**：初检(0.7)敏感产候选 → 确认层(0.2)逐条复核（Canonical Fact/章卡/时间锚点/能力边界/身份因果 五类直接证明），confirmed_hard 须带非空依据；fail-closed + 越界条目忽略 + 质量判断强制降级 warning；passed 只看 final hard_conflicts |
 
 ## 最近一次修改（2026-09-10，V2.4 Phase A）
 
@@ -26,6 +39,76 @@
 
 Card Gate 五章全部放行（Ch5 章卡第 1 次被拦 3 个硬错误：未授权机制扩展/核心谜底泄露/自相矛盾，Outline 修复后第 2 次通过）；最终正文 0 硬冲突；时间锚点完整率 100%；共 64 次 DeepSeek 调用、1 次 API 重试。
 
+## Ch6 修复与 Consistency 稳定性测试（2026-09-11，结论：判定稳定性不足）
+
+- Ch6 第三处最小正文修复（仅鉴定观察段落，3238→3337 字）：利用 Ch4 暗室比对既有事实，将现场"肉眼直接识别"改写为"凭记忆比对"（明确"鉴定早在第四章暗室做完：高倍放大镜、斜照紫外灯、二十分钟、97%+"），不新增任何设定/设备/规则/人物/机制
+- 修复后：memory（11 事件，无身份断言）与 novelty（78/medium）已重生成；Card Compliance 通过（泄露 0 / 越权 0 / 缺失节拍 0）
+- **Consistency 同输入连续 3 次（temperature 0.7，零重试）：Run1 = 通过（0 硬冲突）/ Run2 = 未通过（硬冲突：便签晕开"伏笔未埋设"+"签字被迫"执行偏差）/ Run3 = 未通过（硬冲突：能力越界——且锚点漂到"隔十几排座椅"的距离问题）**。三次硬冲突集合两两不相交，score 却恒为 82；修复过的能力段落仍被 Run3 升格为 HARD，先前已接受的便签修复被 Run2 升格为 HARD
+- 处置：按实验纪律停止——不继续修 Ch6、不人工放行、不重试掷骰子到通过；**30 章长篇测试不启动**；V2.4 Phase B 维持暂停。完整三次结果存 data/ch6_consistency_stability_20260911.json（reviews id 139/140/141）
+
+## V2.4 B0 实验结论（2026-09-11，Consistency 硬冲突二次确认）
+
+- 机制：初检保持 0.7 敏感（召回），有候选时以确认模板（0.2，与 card_gate 同源先例）二次复核；无候选不触发第二次调用；不改 schema（reviews/issues JSON 存候选/确认/降级全链路）；不新增 Agent
+- 测试 146/146（新增 test_consistency_confirmation.py 15 项：4 类 confirmed HARD / 质量判断降级 / 确认器否定→PASS / 禁止发明新 HARD / 无候选不触发 / fail-closed / 无依据降级 / reviews 留痕）
+- **Ch6 同输入 ×3（不改正文）：raw candidates 0/2/1 仍漂移，但 confirmed HARD = 0/0/0，final PASS 3/3**——候选层漂移被确认层稳定吸收：能力越界（锚点"隔十几排座椅"）→ 降级（"仅凭颜色与记忆对应，可解释的能力表现"）；章卡信息泄露 → 降级（"内心推测未点明"）；身份暗示 → 降级（"仅细节暗示，属伏笔埋设手法"）。score 88/72/85（初检分仍波动，仅趋势观察不参与判定）
+- 成本：5 次调用（3 初检 + 2 确认），0 重试。证据：data/ch6_b0_confirmation_runs_20260911.json（reviews 142/143/144）
+- 已知局限：Ch6 无真实硬冲突，"不误杀真实冲突"仅由单元测试覆盖（4 类确认路径）；对已知真冲突章节的召回验证建议列入下一轮
+
+## V2.5 Phase 1：Consistency Recall Validation（2026-09-11 实验完成，结论 CONDITIONAL）
+
+- 样本集：18 正样本（6 类×3：3 seen 历史真冲突重建 + 3 aligned 与 prompt 具名示例同构 + 12 unseen 全新构造，污染标记三桶）+ 12 负样本（6 类×2）；每样本 3 次 raw run，零代码改动
+- 结果（关键词命中经人工复核校正 5 处误标）：Raw Any 18/18=100%、Raw All 18/18=100%（run 级 54/54）——**脆冲突上初检无漂移**（Ch6 的 0/2/1 漂移集中在模糊内容上）；Confirmation Recall 50/54=92.6%；**Final Any Recall 17/18=94.4%，Final All 16/18=88.9%**；FP run 级 3/36=8.3%、样本级 2/12
+- 三个发现（只记录未修）：①确认层将"章卡主事件完全未执行"以"明确执行要求被违背"条款确认为 HARD（缺席式解读）→ NEG-Q2/NEG-F2 两个负样本被升级；②TA-01 一次真实 over-downgrade：确认层以"无 Canonical 条目禁止分身"降级了 prompt 自己点名的"同一时间两处"示例（3 次中 1 次）；③CS-01 三次 over-downgrade 主因样本构造缺陷（正文自带"不对——焦虑早就典当了"自我否定），次要信号=确认层对 memory 型锚点（emotions_lost）权威性存疑
+- 成本：155 次调用、0 重试、440 秒。证据：data/recall_validation_results_20260911.json（脚本 data/recall_validation_20260911.py、分析 data/recall_analysis_20260911.py）
+- 结论：CONDITIONAL——Final Recall ≥90% 达标、无类型级盲区、无幻觉 HARD、seen/unseen 无崩塌（100% vs 91.7%，唯一 miss 为构造缺陷样本），但 FP 升级机制与 1 例真实 over-downgrade 存在，不宣布系统可靠；未进入 Phase 2
+
+## V2.5 Phase 1-B：Consistency type-2 边界修复与职责迁移（2026-09-11 验收 PASS）
+
+- **修改**：prompts/consistency.yaml 三处措辞——初检第 8 条标注"执行遗漏/未落地记 warnings，不记 hard_conflicts"；确认层依据 #2 拆掉"或明确执行要求被违背"分句，执行遗漏明确归 downgrade_warning；强制降级清单追加章卡执行遗漏条目。零代码改动（Raw Detector / 确认层组装 / fail-closed / schema / 状态机未动）。
+- **边界**：Card execution requirement（main_event / opening_hook / payoff / core_conflict / next_chapter_question 未执行）≠ Card structural/factual constraint（information_hidden 泄露、时间锚点矛盾、能力边界、身份/因果链、Canonical Fact——继续保留为 HARD 依据，即使证据来自 Chapter Card）。
+- **验收结果**：NEG-Q2 Consistency HARD = 0/3、NEG-F2 = 0/3（FP 消失）；**Card Compliance 成功接管**：NEG-Q2 missing_required_beat ×4、NEG-F2 ×3（passed=False），无双漏；回归 6 类全部 6/6 HARD（Canonical Fact / Time Anchor / Ability / Identity / Hidden Info / Causal-State——Causal-State 用 2 个新干净样本 CS-clean-01/02，未用 CS-01）；12 个 Phase 1 负样本 ×1 新增 FP = 0/12；146/146 tests。
+- **TA-01**（Time Anchor over-downgrade，3 次中 1 次）= known weakness，deferred 未修；**CS-01** = TEST_CONSTRUCTION_PROBLEM，out of scope，未改系统适配。
+- **成本**：Phase 1-B 真机调用 100 次、0 重试（NEG/正样本回归 71 + 合规/causal/12负样本 29）。证据：data/recall_validation_results_subset_{neg,pos,cs_clean,neg12}_20260911.json、data/phase1b_compliance_results.json；harness：data/recall_validation_20260911.py（+2 干净样本、--runs）、data/phase1b_compliance_check.py。
+- **状态**：Decision = PASS；**不进入 Phase 2；不启动 5-chapter ×3；不启动 30-chapter validation**。
+
+## V2.6 MarketAgent Capability POC（2026-09-11 实验完成，决策 FAIL）
+
+- **1. 目标与范围**：验证现有 MarketAgent 能否完成真正有价值的网文市场研究（基准《情绪典当行》，豆包报告仅作 Baseline 对照、不作事实来源）。全程只读/实验先行：零生产代码改动、禁止新增 Agent、临时文件仅落 data/（git 忽略）。
+- **2. 基准材料**：novels/情绪典当行/情绪典当行.md（65KB 单文件，Ch1-5 行 20-913）；豆包报告在 repo 中不存在 → 标记 Not publicly observable，其数字无法审计。
+- **3. 实验 1（原样运行）**：MarketAgent.run(8) 单次真实调用 → {heat:8, audience, trends×5, differentiation×5, risks×5}，全为泛化题材话术（引用《我在秋名山开出租车》、规则类怪谈等训练记忆），零来源、零平台事实、零稿件映射（只读 DB topic/genre，不读正文）。证据：data/v26_poc_market_as_is.json。
+- **4. 实验 2（无网路上限探针）**：复用同一生产路径（LLMClient.chat_json + deepseek-chat），输入 7 问研究简报 + Ch1-5 稿件简报（WB 提取，data/v26_poc_manuscript_brief_ch1_5.md），强制 S/A/B/C 证据分级 + FACT/OBSERVATION/INFERENCE 分离 → **7/7 问题整体 C 级、16/16 条陈述 C 级、confidence 全 low、零虚构来源**——模型诚实承认无检索工具无法查证（"宁缺毋假"纪律生效，未编造书名/数字/URL）。证据：data/v26_poc_exp2_no_web_upper_bound.json（脚本 data/v26_poc_exp2_upper_bound.py）。
+- **5. 验证 oracle（CC WebSearch 可用，独立核查）**：①书名"情绪典当行"公开网搜仅见知乎创意写作条目，番茄平台无确认（按认识论纪律只记"本次搜索范围未发现"，不写"不存在"）；②2026 番茄都市脑洞 = 男频断层第一题材（第三方统计：6 月前 100 在读占 34.92%、3 月单日首秀 300+ 本、头部在读 79.6 万）——B 级来源（自媒体基于第三方数据平台）；③情绪典当同题材作品存在（知乎多版本短篇、《典当我的情绪之后》白咸生），均无番茄平台确认。
+- **6. 七项研究能力逐项判定**（官方平台信息 / 竞品 / 公开市场数据 / 证据分级 S/A/B/C+FACT/OBSERVATION/INFERENCE/EDITORIAL JUDGMENT / 题材竞争 / 稿件商业化诊断 / 修改优先级 P0-P2）：**0/7 通过**。输出 schema 无 source/evidence 字段（prompts/market.yaml 仅 heat/audience/trends/differentiation/risks）；prompt 无证据纪律；输入不读稿件正文（仅 topic+genre）。
+- **7. 证据链完整性**：外部市场证据 → 竞品 → 稿件诊断 → 修改优先级，四段全断——实验 1 连第一段都不存在。
+- **8. 与通用 AI 基线对比**：实验 2 证明同模型在证据纪律下会诚实降级为全 C；现有 MarketAgent 反而更差——不带纪律输出自信话术，比"诚实的基线"更误导。不满足"对通用基线的证据严谨性优势"（PASS 必要条件）。
+- **9. 豆包基线审计**：文件缺失 → 全部数字悬置，未标注 Officially verified / Community claim / Unverified / False-unsupported。
+- **10. 能力差距根因**：不是模型不行，是检索层缺失——全代码库无 HTTP/web 层（三证：grep 仅见 SQLite fetch、agents/core 无网络库、MarketAgent 为单次 LLM 包装）。
+- **11. 成本**：POC 共 2 次真实 API 调用、0 重试（实验 1×1、实验 2×1）。
+- **12. 决策：FAIL**——0/7 能力、零证据链；"只能生成'看起来很专业'的报告"正是既定 FAIL 判据，且不具备对通用基线的证据严谨性优势。
+- **13. 最小增强提案（仅提案，不实施，不新增 Agent）**：①core/retrieval.py 检索工具层（httpx + 搜索/页面抓取，作为工具层而非新 Agent）；②prompts/market.yaml 增加 S/A/B/C 分级 + FACT/OBSERVATION/INFERENCE/EDITORIAL JUDGMENT，每条结论强制带 source；③MarketAgent.run 输入读稿件前 N 章正文（不只 topic/genre）；④输出 schema 增加 sources / evidence_tier / competitor 表 / P0-P2 修改优先级；⑤不动 pipeline 编排与 Agent 注册表。
+- **14. 后续建议**：提案实施与否由用户决策；实施前需确认检索 API 选型与调用成本预算。
+
+## V2.6 Phase A：Market Evaluation Capability Experiment（2026-09-11 实验完成，决策 PASS）
+
+- **实验问题**：真实、可追溯的外部市场研究材料，能否显著提高现有 MarketAgent 对《情绪典当行》的市场/编辑判断价值。生产代码 FROZEN（零改动）；harness 复用生产 LLMClient + market.yaml system 原文（data/v26a_phase_a_experiment.py），唯一偏离=跳过 run() 的 DB 落库。
+- **设计**：A Control（无研究包）/ B Treatment（有研究包），输入严格对齐（同一 Ch1-5 简报 + DB 钩子/卖点，唯一差异=研究包注入 5286 字符）；各 20 问（定位/竞争/诊断/编辑决策/证据意识）；各 1 次真实 API 调用。Research Package：CC 手工研究 21 条（平台环境 8/竞争 5/趋势 6/核心概念 2），A 级 9 条（番茄官方书籍页直读、官方征稿公告）、C 级 12 条；Purity Check PASS（纯事实无编辑结论）。
+- **结果（人工盲评，映射 SHA256 封存）**：X=A 总分 52/100，Y=B 总分 78/100，10/10 维度 B ≥ A（竞争识别 3→8、同质化识别 4→8、编辑决策价值 5→8、对投稿价值帮助 5→8）；用户选 B——"决定这本书能不能投、要不要改名避重的生死问题上，A 属于没有能力回答"。
+- **关键增量**：B 发现番茄平台存在同名已完结《情绪典当行》（维一7，都市高武/都市异能）+ 起点/QQ阅读近名作品 + 母题 5 版本密度——纯模型知识无法产生的决策级事实。来源核实：QQ阅读百科页页面级核实通过；知乎条目经独立二次搜索交叉证实（页面本体 403，C 级标注正确）；B 未编造任何 package 外事实（1 处 OBSERVATION→FACT 等级漂移已记录）。
+- **归因纪律**：本实验只证明"研究包+MarketAgent 有价值"，不证明 MarketAgent 自带搜索能力、Tool Calling 或 CodeBuddy 后端。
+- **成本**：3 次真实 API 调用（1 次 JSON 截断重试）；研究阶段 CC WebSearch ×7 + 直连抓取 ×4。
+- **状态**：Decision = **PASS**（8 项条件全过，事前承诺 6/10 vs 事后帮助度 8/10 偏差可解释）。Primary Bottleneck = 检索供给链（非模型判断力）。**未自动进入 Phase B**；检索供给方式（CodeBuddy CLI 复用 vs 进程内薄层 vs CC 手工）待用户决策。
+- **证据**：data/v26a_research_package.json、data/v26a_report_A.json / v26a_report_B.json、data/v26a_blind_map.json、data/v26a_blind_X.md / v26a_blind_Y.md、data/v26a_phase_a_experiment.py。
+
+## V2.6 Phase A+：Independent Replication Experiment（2026-09-11 实验完成，决策 PASS）
+
+- **样本**：西幻《灰烬男爵》+ 修仙《青匣剑歌》——CC 新写样本（Ch1-5 简报，与情绪典当行同格式，data/v26ap_novel_{west,east}.json）；修仙样本因原书名《长生剑匣》与起点《长生剑匣之剑道》近名碰撞而改名（DDG 检查《青匣剑歌》零结果）→ 形成 1 戏剧样本（西幻近名《灰烬领主》占用命名空间）+ 1 无戏剧样本（修仙书名干净）的理想设计。
+- **设计**：与 Phase A 同规格——生产代码冻结、A/B 唯一差异=研究包、19 问、各 1 次真实 API 调用（4 次，0 重试）、SHA256 盲化映射、事前承诺 6/10（方向预测西幻增量>修仙增量，事后证实 +34 vs +25）。研究包：CC 直研（west 9 条 / east 11 条，Purity PASS ×2）。**WB 研究通道事故**：双委托 900s 超时无产出（~513K tokens 浪费，第二个会话后台孤儿运行 54 分钟）——流程缺陷已记录，研究内容未受污染（CC 真实重研）。
+- **结果（人工盲评，双样本独立封存映射：west X=A/Y=B，east X=B/Y=A；用户两次盲选均命中研究组 B）**：| 样本 | A | B | Δ |：情绪典当行 52→78（+26）；西幻 45→79（+34）；修仙 54→79（+25）。**跨样本 3/3 B>A，B 得分聚拢 78-79**。
+- **关键结论**：①研究增量可跨题材复制，且**不依赖命名戏剧**——无戏剧性修仙样本的增益来自数据密度与可追溯性（最卷赛道 260-284 本/日、实名竞品在读、平台激励渠道），用户选择理由即"数据密度和来源可追溯性明显更强"；②稳定提升维度=竞争识别/同质化识别/编辑决策价值/投稿价值（+3~+6）；稿件内部诊断维度增量小（+1~+2，修仙卖点判断 B 反低 1 分）——市场研究管不了稿件内功，与 Phase A 一致；③A 组系统性缺陷三样本复现：无来源联想式竞品（贵族法则/奥术神座/开局签到荒古圣体）+ 标注自相矛盾（FACT/B 配"无来源"）；④Decision-Relevant 利用率 82-100%（west 9/9，east 约 9/11，巅峰榜数据未被消费）。
+- **状态**：原 Decision = PASS，**2026-09-11 晚降级 CONDITIONAL，无偏复核后维持 CONDITIONAL**。复核过程：原名《长生剑匣》同稿件/同 harness/同问题集重跑（戏剧性发现如实保留：番茄《长生匣》页面级核实、古龙《长生剑》意象百科级、起点《长生剑匣之剑道》单一快照级未获二次证实——研究组标注 FACT/A+未证实 的矛盾已记录为标注瑕疵）→ 人工盲评 A=51/B=84，**delta=+33**，落在灰烬男爵（+34）戏剧性区间，显著偏离青匣剑歌（+25）→ 对照组筛选污染成立。**裁定：维持 CONDITIONAL，不恢复 PASS**。未验证场景：研究包平淡无奇（无决定性发现）时研究是否仍有价值——全部有效样本均带戏剧性发现，需一个真正未经筛选、接受任何检索结果的随机干净样本补测。Primary Bottleneck 收敛为**检索供给成本**：CC 手工 30-40 分钟/样本不可规模化，WB 通道超时不可靠。**下一步 = 补无戏剧性随机样本 + Automated Research Reproduction POC，均未自行启动**；检索架构/生产接入仍冻结。
+- **路径偏差记录**：A/B harness 未经过 MarketAgent.run()（复用生产 prompt 原文+生产 LLM 路径），执行审计后用户裁决继续（选项 A）——该标记保留至任何生产化决策时重新审视。
+- **证据**：data/v26ap_novel_{west,east}.json、data/v26ap_package_{west,east}.json、data/v26ap_phase_aplus_experiment.py、data/v26ap_report_{west,east}_{A,B}.json、data/v26ap_blind_map.json、data/v26ap_blind_*.md。
+
 ## 已知问题（技术债务）
 
 1. 篇幅偏长：五章中 2 章 >4000 字（编辑判 OVER_TARGET_BUT_ACCEPTABLE），未硬砍剧情
@@ -35,10 +118,11 @@ Card Gate 五章全部放行（Ch5 章卡第 1 次被拦 3 个硬错误：未授
 5. Consistency 分钟级时间差曾误判硬冲突（纪律表述已对齐，需继续观察）
 6. Compliance 已知盲区：只判节拍"缺失"不判伏笔"越写"（Ch6 便签过写仍由 Consistency 捕获）
 7. git：基线 0b97049（P1）、775a65a（P2）已提交；V2.4 Phase A 改动未提交，待人工确认
+8. **Consistency 判定不稳定（2026-09-11 实测，系统级发现）**：同输入 ×3 复检 hard_conflicts 完全漂移（0 → 便签伏笔+签字被迫 → 能力越界），score 恒定 82；temperature 0.7 下硬/软边界随机翻转，同一段落跨运行 WARN↔HARD 摇摆。**B0 二次确认已实施并实验通过（final HARD 0/0/0）；候选层仍漂移（0/2/1），确认层吸收方差——机制生效但候选漂移本身仍是观察项**
 
 ## 下一阶段候选（V2.4 Phase B 未定）
 
-Phase B 决策（合规失败是否接入重写反馈闭环——需先积累 10-20 章真实数据）/ Writer 执行纪律治理（#4 优先级最高）/ power 阈值与 power_dependency 联动评估（等数据）/ 真机验证样本 B（relationship/negotiation 的 NP 表现）/ Consistency 判定精度 / 篇幅控制 / 场景级重复治理。
+B0 后续验证（已知真冲突章节的召回验证——证明二次确认不误杀真实冲突）（已于 V2.5 Phase 1 + Phase 1-B 完成：六类 6/6 保持 HARD）/ Phase B 决策（合规失败是否接入重写反馈闭环——需先积累 10-20 章真实数据）/ Writer 执行纪律治理（#4）/ power 阈值与 power_dependency 联动评估（等数据）/ 真机验证样本 B（relationship/negotiation 的 NP 表现）/ 篇幅控制 / 场景级重复治理。
 
 ## 当前重要决策（长期有效）
 

@@ -30,6 +30,54 @@ Python 3.11+（本机 3.14，venv 在 `venv/`）· SQLite（stdlib sqlite3）· 
 - 不删除不确定是否有用的代码；删除前必须说明理由
 - 真机生产（demo / run）消耗真实 DeepSeek API 与 token，测试/调试一律用 FakeLLM
 
+## 委托路由（WorkBuddy）
+
+MCP 工具 `delegate_agent`（服务器 `workbuddy`）把低成本任务委托给 CodeBuddy CLI（WB）执行，节省主模型 token。CC 只做：理解需求、分流、决策、Review。
+
+**任务分级与模型路由**（能让 WB 做就不让 CC 做；每次调用必须显式传 `model`）：
+- **Level 0 → `glm-5.3-flash`**：文件搜索、grep/定位、读码、日志分析、测试执行、简单测试修改、文档/格式整理、简单机械修改、已明确方案的小修改。
+- **Level 1 → `deepseek-v4-pro`**：普通 bug 修复、普通功能实现、边界明确的多文件修改、测试编写、普通重构、按 CC 已定方案实现。WB 执行 + CC Review：CC 只查关键 diff 与测试结果，不重做。
+- **Level 2 → `deepseek-v4-pro`**（复杂 Debug 或普通模型连续失败后可考虑 `kimi-k3-1`，由 CC 判断，不默认用昂贵模型）：跨核心模块修改、复杂 Debug、多轮分析、上下文理解困难、WB 连续失败、需方案权衡——CC 决策，WB 执行。
+- **Level 3 CC 主导**：架构设计、核心技术决策、MCP/编排核心机制、数据模型、核心接口、安全问题、最终 Review；WB 只作调查/实现/验证执行层，如需委托按 Level 1/2 选模型。
+- **`auto` 不作默认**：仅当 CC 无法判断任务复杂度、想交给 CodeBuddy 自动路由、或做路由实验时使用。禁止无 `model` 调用落入 CLI 默认 `hy4-preview-f`。
+
+**delegate_agent 调用规范**：
+- 必须显式传 `model`（按上表选择；省略会落入 CLI 默认 `hy4-preview-f`，属违规）。例外：明确选择 `auto`。
+- 必须显式传 `cwd`（项目绝对路径；CodeBuddy 权限按 cwd 作用域，不传会拒绝读项目外文件）。
+- `permission_mode` 默认 `default`（只读 Read/Glob/Grep/分析）；写文件升 `acceptEdits`；执行命令/跑测试必须 `bypassPermissions`（实测：headless 下 `acceptEdits` 仍拒绝 Bash），此时 task 中须写明"禁止修改任何文件"。
+- `task` 必须自包含（绝对路径 + 全部上下文，WB 无法追问），末尾必须附加统一输出协议：
+
+```text
+【委托完成后必须使用以下格式返回，禁止输出无关长篇解释】
+
+STATUS: success / partial / failed
+
+SUMMARY:
+一句话说明完成了什么。
+
+FILES_CHANGED:
+- file/path（没有修改：none）
+
+TESTS:
+- test/command: passed / failed（没有运行：not run + 原因）
+
+RISKS:
+- none 或列出剩余风险
+
+BLOCKERS:
+- none 或列出阻塞原因
+
+NEXT_ACTION:
+- none 或说明建议的下一步
+```
+
+**失败升级与熔断**：
+- 同一任务 WB 最多自动尝试 2 次；第 2 次必须针对第 1 次失败原因修复，禁止无限重试。
+- 执行类失败（命令写错、测试失败、路径错、小范围代码错、环境问题）→ 允许 WB 第 2 次修复。
+- 上下文理解类失败（不理解项目架构/核心流程/任务意图、修改方向错误）→ 不做第 3 次尝试，直接升级 CC。
+
+**避免重复劳动**：WB 已完成的阅读/定位/修改/测试，CC 只消费其结构化结果（STATUS/SUMMARY/FILES_CHANGED/TESTS/RISKS/BLOCKERS/NEXT_ACTION）并抽查必要 diff，不重新扫描整个项目。
+
 ## 新会话快速入口
 
 按序读取：CLAUDE.md（本文件，自动加载）→ PROJECT_STATUS.md（当前状态）→ AI_CONTEXT.md（任务→文件路由）。需要理解架构细节时再读 ARCHITECTURE.md。

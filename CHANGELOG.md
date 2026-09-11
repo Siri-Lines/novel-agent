@@ -2,6 +2,50 @@
 
 格式：日期 / 版本 / 修改内容 / 涉及文件 / 风险 / 测试结果。
 
+## 2026-09-11 · V2.6 W3（Writer Reliability Probe，裁决 CONDITIONAL PASS）
+
+- **内容**：Book #8 Ch7-10 连续纯 Level 0 生产探针（WB 执行生产管线，CC 逐章审计，生产代码冻结零修改）。结果：Ch7-9 全部 Level 0（零人工干预、干预率 0%），hidden-info 违规 0/3——W2 暴露的 Ch3 泄露/Ch6 过写同源风险**未复现**；Writer 约束违规 1 次（Ch9 初稿漏执行 main_event 三节拍，Compliance+Editor 双捕获、重写闭环自动修复，终版节拍齐全）；时间锚点 2 项漏网（Ch7 正文内部"距离午夜二十分钟"vs"明天午夜"矛盾、Ch9 超卡 span 2.5 小时，Editor/Consistency 均未捕获）。**Ch10 被 Card Gate 连续 2 次拦截（硬错误 4→2：时间锚点矛盾+内部矛盾），Outline agent 两次拿到精确修正反馈仍产出时间不一致的章卡，Writer 未被调用——生产链新瓶颈=Outline 层时间锚点推理随章节累积恶化**。质量：overall 79-85、pull 86-90，无崩塌。裁决：**Writer Reliability = CONDITIONAL PASS**（轻微违规+自动机制完整修复+零人工+无同源违规复现+质量稳定；未达 PASS 因 Ch7-10 未全部生产且时间纪律漏网）。20K 商业试验由项目负责人裁决；Ch10 重试需人工决策。
+- **文件**：零生产改动。data/w3_production_runner.py、data/w3_ch{7,8,9}.json（均不入库）；PROJECT_STATUS.md（报告记录）。
+- **风险**：中。时间锚点纪律在两个层面（Writer 表述/Outline 章卡）存在未被下游捕获的漂移，是 20K 试验的首要观察项。
+- **测试**：未跑 unittest（零代码改动）。真机约 49 次 API 调用、3 次网络重试。W1（Ch1-3）=正向通过；W2（Ch1-6）=CONDITIONAL PASS；W3=CONDITIONAL PASS。
+
+## 2026-09-11 · V2.6 Phase A+（Independent Replication Experiment，决策 PASS）
+
+- **内容**：跨样本复现"真实市场研究+MarketAgent"的决策增量。新增两个 CC 编写样本：西幻《灰烬男爵》（近名戏剧）+ 修仙《青匣剑歌》（书名干净、无戏剧性，由《长生剑匣》改名而来）。生产代码冻结；A/B 强制盲评（双样本独立 SHA256 封存映射，事前承诺 6/10）。结果：3/3 样本 B>A——情绪典当行 52→78（+26）、西幻 45→79（+34）、修仙 54→79（+25）；用户两次盲选均命中研究组。**关键证明：无戏剧性样本增量依然成立**（增益来自数据密度与可追溯性，非命名冲突）。稳定提升维度=竞争识别/同质化/编辑决策/投稿价值；稿件内部诊断维度增量小（模型已有能力）。A 组系统性缺陷三样本复现（无来源联想式竞品+标注矛盾）。研究包利用率 82-100%。WB 研究通道双超时事故（~513K tokens 无送达）→ CC 直研替代，研究内容未受污染。
+- **文件**：零生产改动。data/v26ap_*（样本/研究包/harness/报告/盲化文件，不入库）；PROJECT_STATUS.md（报告记录）。路径偏差（harness 非 run()）经执行审计后用户裁决继续，标记保留。
+- **风险**：低。实验全程未触碰 agents/、core/、prompts/、tests/、schema、pipeline。
+- **测试**：未跑 unittest（零代码改动）。真机 4 次 API 调用、0 重试。决策 PASS（多数样本 B>A、增量在关键决策维度、不依赖单一戏剧性发现、关键证据被正确利用）。下一步=Automated Research Reproduction POC（未自行启动）。
+- **修正（2026-09-11 晚）**：PASS 降级为 CONDITIONAL（待无偏样本复核）——修仙样本"青匣剑歌"系检索后反向筛选的干净书名，方法学污染；正以原名《长生剑匣》重跑无偏复核。详见 PROJECT_STATUS.md。
+- **无偏复核结果（2026-09-11 晚）**：原名《长生剑匣》同稿件/同 harness 重跑，盲评 A=51/B=84，**delta=+33**（灰烬男爵 +34 区间，显著偏离青匣剑歌 +25）→ 对照组筛选污染成立，**维持 CONDITIONAL，不恢复 PASS**。核心缺口：全部有效样本均带戏剧性发现，"研究包平淡无奇时研究是否仍有价值"从未验证——Phase B 前需补真正未经筛选的随机干净样本。另：起点《长生剑匣之剑道》单一快照级证据未获二次证实，研究组标注瑕疵已记录；WB 超时事故（~513K tokens）经归因确认不触及任何已盲评报告。
+
+## 2026-09-11 · V2.6 Phase A（Market Evaluation Capability Experiment，决策 PASS）
+
+- **内容**：验证真实市场研究材料对现有 MarketAgent 判断价值的增量。生产代码 FROZEN（零改动）；A Control / B Treatment 输入严格对齐（同一 Ch1-5 简报 + DB 输入，唯一差异=21 条纯事实 Research Package 注入）；CC 手工研究（番茄官方书籍页直读、官方征稿公告、三平台竞品存在性、2026 都市脑洞趋势数据），Purity Check PASS。人工盲评（映射 SHA256 封存，事前承诺 6/10）：A=52/100，B=78/100，10/10 维度 B ≥ A，用户选 B。关键增量：B 发现番茄平台存在同名已完结《情绪典当行》（维一7）+ 起点/QQ阅读近名作品 + 母题 5 版本——纯模型知识无法产生的决策级事实；来源三级核实通过（QQ阅读页面级核实、知乎条目独立二次搜索证实），B 未编造 package 外事实。归因纪律：只证明"研究包+MarketAgent"有价值，不证明检索实现方式。
+- **文件**：零生产改动。data/v26a_research_package.json、data/v26a_phase_a_experiment.py、data/v26a_report_A.json / v26a_report_B.json、data/v26a_blind_map.json、data/v26a_blind_X.md / v26a_blind_Y.md（均不入库）；PROJECT_STATUS.md（报告记录）。
+- **风险**：低。实验全程未触碰 agents/、core/、prompts/、tests/、schema、pipeline。
+- **测试**：未跑 unittest（零代码改动）。真机 3 次 API 调用（1 次 JSON 截断重试）。决策 PASS（8 项条件全过）；Primary Bottleneck=检索供给链；未自动进入 Phase B。
+
+## 2026-09-11 · V2.6 MarketAgent Capability POC（只读实验，决策 FAIL）
+
+- **内容**：验证现有 MarketAgent 能否完成真正有价值的网文市场研究（基准《情绪典当行》）。实验 1 原样运行 MarketAgent.run(8)：输出泛化题材话术，零来源/零平台事实/零稿件映射；实验 2 无网路上限探针（同生产 LLM 路径 + 证据分级纪律）：7/7 问题全 C 级、零虚构来源——模型诚实承认无检索工具无法查证。结论：瓶颈=检索层缺失，非模型能力；0/7 研究能力、零证据链 → **决策 FAIL**。已给出最小增强提案（core/retrieval.py 检索工具层 + market.yaml 证据分级 + 输入读稿件正文 + 输出加 source/P0-P2），仅提案未实施。验证 oracle（CC WebSearch）独立核查：番茄平台上未发现《情绪典当行》（仅记"本次搜索范围未发现"）；都市脑洞为 2026 番茄男频断层第一题材（第三方 B 级来源）；情绪典当同题材作品存在但无番茄平台确认。
+- **文件**：PROJECT_STATUS.md（报告 14 节）、data/v26_poc_*（实验脚本与结果，不入库）；零生产代码改动、不新增 Agent。
+- **风险**：无。只读实验，未触碰 agents/、core/、prompts/、tests/、schema、pipeline。
+- **测试**：未跑 unittest（无代码改动）。真机 2 次 API 调用、0 重试。决策 FAIL 依据：0/7 研究能力 + 零证据链 + 不满足"对通用基线的证据严谨性优势"。
+
+## 2026-09-11 · V2.5 Phase 1-B（Consistency type-2 执行要求边界修复，验收 PASS）
+
+- **内容**：收紧 Consistency Confirmation type-2 边界——Chapter Card execution omission（main_event / opening_hook / payoff / core_conflict / next_chapter_question 未执行/未落地/执行遗漏）不再作为 HARD 的独立依据，一律 downgrade_warning（属 Card Compliance 领域）；Card structural/factual constraint（information_hidden 泄露、时间锚点矛盾、能力边界违反、身份/因果链矛盾、Canonical Fact 矛盾）继续保留为 HARD 依据，即使证据来自 Chapter Card。职责迁移验证：NEG-Q2/NEG-F2 由 Card Compliance 捕获（missing_required_beat ×4/×3，passed=False），无双漏。TA-01（Time Anchor over-downgrade）= known weakness 未修；CS-01 = TEST_CONSTRUCTION_PROBLEM，out of scope。
+- **文件**：prompts/consistency.yaml（仅此一个入库文件，三处措辞，零代码改动）；data/recall_validation_20260911.py（实验 harness：+2 干净 causal/state 样本、--runs 参数）、data/phase1b_compliance_check.py（新建实验脚本）——data/ 不入库
+- **风险**：低。纯 prompt 措辞，不改 Raw Detector / 确认层组装 / fail-closed / schema / 状态机 / Writer / Editor / Card Gate。
+- **测试**：146/146 全绿。真机验证 100 次调用、0 重试：NEG-Q2/NEG-F2 Consistency HARD = 0/3、0/3（FP 消失）；六类真实冲突回归全部 6/6 HARD（Canonical Fact / Time Anchor / Ability / Identity / Hidden Info / Causal-State，Causal-State 用 2 个新干净样本）；12 个 Phase 1 负样本 ×1 新增 FP = 0/12。Decision = PASS；未进入 Phase 2，未启动 5-chapter ×3 与 30-chapter validation。
+
+## 2026-09-11 · V2.4 B0（Consistency 硬冲突二次确认）
+
+- **内容**：ConsistencyAgent 新增二次确认层（复用本 Agent，不新增 Agent、不改 schema、不改 Pipeline 编排/状态机/need_rewrite/阈值/Editor/Card Gate/Writer）。初检保持敏感（temperature 0.7）产出 hard_conflict_candidates；有候选时以 confirmation 模板二次复核（temperature 0.2，config.yaml consistency.confirmation）：逐条判定 confirmed_hard / downgrade_warning，仅五类 Canonical 依据可直接证明 HARD（Canonical Fact 矛盾/章卡明确约束违反/时间锚点矛盾/能力边界违反/身份因果事实矛盾）；质量判断（伏笔太弱/张力不足/表现偏强可解释/推测作者意图等 8 类）强制降级 warning。代码兜底：fail-closed（确认输出不可用/漏判 → 候选维持 HARD）、confirmed_hard 必须带非空 canonical_reference 否则降级、候选之外的确认条目一律忽略（禁止发明新 HARD）、无候选不触发第二次调用。final hard_conflicts 只含确认条目，passed 只看 final hard_conflicts；reviews/issues JSON 存候选/确认/降级全链路。
+- **文件**：prompts/consistency.yaml（confirmation_system/confirmation_user）、agents/consistency_agent.py、config.yaml、tests/fixtures.py（CONFIRMATION_CONFIRM/DOWNGRADE）、tests/test_consistency_confirmation.py（新增 15 项）、tests/test_consistency.py（冲突用例改 KeywordLLM 走确认）、tests/test_pipeline.py / tests/test_memory.py（LLM 序列适配确认调用）
+- **风险**：中。Consistency 每次有候选多 1 次 LLM 调用（成本 +~1 倍）；确认层误降级真实冲突的理论风险靠 fail-closed + 依据要求 + 单元测试缓解，仍需真冲突章节召回验证。
+- **测试**：146/146 全绿（131 既有 + 15 新增）。**Ch6 同输入 ×3 真机实验（不改正文）：raw candidates 0/2/1 仍漂移，confirmed HARD 0/0/0，final PASS 3/3**；此前三类漂移（便签伏笔/签字被迫/能力越界）全部被确认层以 Canonical 依据标准降级为 warning。5 次调用 0 重试。
+
 ## 2026-09-10 · V2.4 Phase A（Card Compliance 观测性检查）
 
 - **内容**：EditorAgent 新增 check_card_compliance()：复用 Card Gate 的 NEW_EXTENSION_PATTERNS/NO_NEW_POWER_MARKERS 做零 token 确定性越权扫描（卡声称无新增能力时扫描正文扩展措辞，每模式上限 3 条），轻量 LLM 做三档判定——information_hidden 逐条 unmentioned/implied/leaked（"可以让读者怀疑，不能让正文替读者确认"）、能力/机制越权、main_event/payoff/foreshadowing 节拍兑现（文学化执行豁免）。代码确定性组装 card_compliance{passed, violations, hidden_info_leaks, unauthorized_expansions, missing_required_beats} + hidden_info_assessment，写入 reviews agent='card_compliance'（不改 schema）。edit_chapter 在首次评审前调用（Writer→Editor 之间），**只留痕：不阻断、不触发重写、不改 need_rewrite、不改状态机、不改 Editor 评分**。Writer 输入新增"本章隐藏信息执行边界"（由 information_hidden 代码渲染逐条"允许怀疑/禁止确认"约束，run 与 rewrite 均注入，零新增 LLM 调用，非关键词黑名单）。
