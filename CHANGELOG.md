@@ -2,6 +2,13 @@
 
 格式：日期 / 版本 / 修改内容 / 涉及文件 / 风险 / 测试结果。
 
+## 2026-09-11 · V2.8-0（简介升级：IdeaAgent blurb 字段 + Publisher 渲染）
+
+- **内容**：用户指出简介字数太少不够吸引眼球——根因是简介=IdeaAgent 的 hook（prompt 明确定义为"一句话简介"），Publisher 直接拿它导出。修复：①idea.yaml 选题输出新增 blurb 字段（120-250 字网文简介规范：场景化悬念钩子开篇/卖点具象化/中段直接引用规则·台词·数字片段/留白截断收尾/短句分段），保留 hook 字段兼容既有消费方；②Publisher 导出"## 简介"独立小节，优先 blurb（保留换行），旧数据（无 blurb）回退 hook→书名；③Book #9《规则怪谈：我在殡仪馆上夜班》补写 264 字简介（CC 撰写的方向性文案，可随时替换）并重新导出，零 LLM 调用。Book #9 其余章节时间坐标（0.18→0.263 递增）与 Ch2 Gate 第 2 次自愈为 V2.7 时间线预检/反馈闭环的真机生效证据，已记 PROJECT_STATUS。
+- **文件**：prompts/idea.yaml、agents/publisher_agent.py、tests/test_publisher.py（新）、tests/test_prompt_contract.py（+2 断言）、PROJECT_STATUS.md、CHANGELOG.md；data/novel_agent.db（Book #9 idea JSON 补 blurb，运行时数据不入库）、novels/…（重新导出）。
+- **风险**：低。blurb 由 LLM 生成存在编造细节风险（简介中的规则/台词未在正文出现），已注明可人工替换；旧数据兜底链完整（blurb→hook→title）。
+- **测试**：191/191 全绿（+5：publisher 渲染 3 + idea 契约 2）。真机零 LLM 调用（重导出为纯渲染）。
+
 ## 2026-09-11 · V2.7（写作纪律三层加固：Prompt 契约 + 时间线代码化 + 检索基建，用户裁决"都做"）
 
 - **阶段 1（策略 2，Prompt 契约重构）**：writer.yaml 新增铁律 13-17——视角纪律（单一视点/禁全知旁白）、情绪外化、信息留白（禁总结式收束句）、时间表述规范（单调向前/禁同章自相矛盾，直接对应 Ch7"二十分钟 vs 明天午夜"事故）、套话黑名单（9 条+同类变体）；附情绪外化正反对照风格基准。rewrite_system 同步纪律并修复既有编号重复。outline.yaml 新增铁律 14 契约边界：章卡只约定"发生什么"不约定"怎么写"。editor.yaml 新增四个文风诊断字段（immersion_score / narration_density / cliche_hits / pov_violations，只诊断不参与重写判定）与三项检查要点（视角/情绪外化/时间表述）；editor_agent.py 加 setdefault 结构兜底。

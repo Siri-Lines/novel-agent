@@ -54,9 +54,15 @@ class PublisherAgent(BaseAgent):
             f"# {book['title']}",
             "",
             f"- 类型：{book['genre'] or '未定'}",
-            f"- 简介：{idea.get('hook') or idea.get('title') or '（无）'}",
+            "",
+            "## 简介",
             "",
         ]
+        blurb = str(idea.get("blurb") or "").strip()
+        if blurb:
+            lines += [blurb, ""]
+        else:  # 旧数据兜底：无 blurb 时回退一句话 hook
+            lines += [idea.get("hook") or idea.get("title") or "（无）", ""]
         if bible.get("premise"):
             lines += ["## 设定", "", bible["premise"], ""]
         lines += ["## 目录", ""]

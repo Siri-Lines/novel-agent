@@ -62,6 +62,20 @@ class TestOutlineContract(unittest.TestCase):
         self.assertIn("生成 Chapter Card", user)
 
 
+class TestIdeaContract(unittest.TestCase):
+    def test_blurb_field_and_spec_present(self):
+        system = _load("idea")["system"]
+        self.assertIn("简介写作规范", system)
+        self.assertIn("120-250 字", system)
+        self.assertIn("场景化悬念钩子", system)
+        user = _load("idea")["user"]
+        self.assertIn("blurb", user)
+
+    def test_idea_keyword_untouched(self):
+        # KeywordLLM 依赖 "候选选题" 关键词路由
+        self.assertIn("候选选题", _load("idea")["user"])
+
+
 class TestEditorContract(unittest.TestCase):
     def setUp(self):
         self.system = _load("editor")["system"]
