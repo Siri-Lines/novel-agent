@@ -2,7 +2,9 @@
 
 ## 当前版本
 
-**V2.6 W3（Writer Reliability Probe，2026-09-11 完成，裁决 CONDITIONAL PASS）** — Book #8 Ch7-9 纯 Level 0 连续生产（零人工干预、干预率 0%）：hidden-info 违规 0/3（W2 的 Ch3 泄露/Ch6 过写同源风险**未复现**）；Writer 约束违规 1 次（Ch9 初稿漏执行 main_event 三节拍）被 Compliance+Editor 双捕获、重写闭环自动修复；时间锚点漂移 2 项（Ch7 正文内部"二十分钟 vs 明天午夜"矛盾、Ch9 超卡 span）未被下游捕获。**Ch10 在 Card Gate 被连续 2 次拦截（Outline 时间锚点推理失败，Writer 未调用）——生产链新瓶颈=Outline 层的章卡时间一致性随章节累积恶化**。裁决依据：轻微违规+自动修复+零人工+无同源违规复现+质量稳定=CONDITIONAL PASS；未达 PASS 因 Ch7-10 未全部生产且时间纪律有漏网。20K 商业试验是否进入由项目负责人裁决；Ch10 重试需人工决策（行状态 CARD_GATE_FAILED）。
+**V2.7（写作纪律三层加固，2026-09-11 完成，用户裁决"都做"三策略）** — 针对 W3 暴露的两大瓶颈（时间纪律漏网、Ch10 式 Outline 时间推理失败）与 V2.6 收敛的检索供给链瓶颈，一次交付三个阶段：①Prompt 契约重构（Writer 视角纪律/情绪外化/信息留白/时间表述规范/套话黑名单/风格基准；Outline 章卡契约边界；Editor 四个文风诊断字段，只诊断不参与重写判定）；②时间线代码化（章卡结构化时间坐标 elapsed_days/duration_hours，Card Gate 零 token 算术预检拦时间倒流；Gate 二连败输出去重最小冲突集供人工决策）；③检索基建（core/retrieval.py 工具层：缓存+重试+四后端，**未接入 pipeline**；v26r 探路收尾实测：DDG 可用可解析 / Bing 可达 / 百度安全验证拦截 / 番茄直连 API 空体不可用）。测试 186/186 全绿；真机零 LLM 调用。**真机效果未验证**——Writer 视角纪律遵守率、Outline 坐标填写正确率、immersion/cliche_hits 数据均需下次真机 run 观察。
+
+**V2.6 W3（Writer Reliability Probe，2026-09-11 完成，裁决 CONDITIONAL PASS）** — Book #8 Ch7-9 纯 Level 0 连续生产（零人工干预、干预率 0%）：hidden-info 违规 0/3（W2 的 Ch3 泄露/Ch6 过写同源风险**未复现**）；Writer 约束违规 1 次（Ch9 初稿漏执行 main_event 三节拍）被 Compliance+Editor 双捕获、重写闭环自动修复；时间锚点漂移 2 项（Ch7 正文内部"二十分钟 vs 明天午夜"矛盾、Ch9 超卡 span）未被下游捕获。**Ch10 在 Card Gate 被连续 2 次拦截（Outline 时间锚点推理失败，Writer 未调用）——生产链新瓶颈=Outline 层的章卡时间一致性随章节累积恶化**。裁决依据：轻微违规+自动修复+零人工+无同源违规复现+质量稳定=CONDITIONAL PASS；未达 PASS 因 Ch7-10 未全部生产且时间纪律有漏网。20K 商业试验是否进入由项目负责人裁决；Ch10 重试需人工决策（行状态 CARD_GATE_FAILED）。（V2.7 注：Ch10 式失败现在会输出带数字的最小冲突集；时间倒流在 Gate 前置算术层拦截。）
 
 **V2.6 Phase A+（2026-09-11 实验完成 + 无偏复核完成，决策 CONDITIONAL）** — 跨样本实验（西幻《灰烬男爵》+修仙样本，强制盲评）：**全部有效样本（情绪典当行 +26 / 灰烬男爵 +34 / 长生剑匣 +33）B（研究组）> A 且均带戏剧性发现**。方法学污染已确认并裁定：修仙样本"青匣剑歌"系检索后反向筛选的干净书名（+25），以原名《长生剑匣》无偏重跑后 delta=+33（51→84）——落在灰烬男爵戏剧性区间，"无戏剧性对照组"不成立。**关键缺口：从未验证过"研究包平淡无奇（无决定性发现）时研究是否仍有价值"这一更常见场景**——Phase B 决策前必须补一个真正未经筛选、接受任何检索结果的干净样本。跨样本稳定提升维度=竞争识别/同质化识别/编辑决策价值/投稿价值；稿件内部诊断维度增量小。瓶颈收敛为：检索供给成本（CC 手工 30-40 分钟/样本，WB 通道不可靠）。下一步=补无戏剧性随机样本 + Automated Research Reproduction POC，均未自行启动。
 
@@ -28,6 +30,7 @@
 | V2.3 P2 | **Narrative Progression**：Editor 推进诊断 9 字段（状态/关系/知识/不可逆后果/推进分/chapter_function/power_dependency）+ "删除本章测试"判定 + novelty/NP 划界 + Chapter Memory narrative_progression 子对象 |
 | V2.4 PA | **Card Compliance**（正文 vs 章卡执行边界，只留痕不做 Gate）：三档 hidden 判定 + 确定性越权扫描 + 节拍兑现；Writer 注入隐藏信息执行边界 |
 | V2.4 B0 | **Consistency 硬冲突二次确认**：初检(0.7)敏感产候选 → 确认层(0.2)逐条复核（Canonical Fact/章卡/时间锚点/能力边界/身份因果 五类直接证明），confirmed_hard 须带非空依据；fail-closed + 越界条目忽略 + 质量判断强制降级 warning；passed 只看 final hard_conflicts |
+| V2.7 | **写作纪律三层加固**：Prompt 契约（Writer 视角/情绪外化/时间表述/套话黑名单 + Outline 章卡边界 + Editor 文风诊断）；时间线代码化（章卡时间坐标 + Gate 零 token 算术预检 + 二连败最小冲突集）；检索工具层 core/retrieval.py（未接入 pipeline）+ v26r 探路收尾 |
 
 ## 最近一次修改（2026-09-10，V2.4 Phase A）
 
@@ -108,6 +111,13 @@ Card Gate 五章全部放行（Ch5 章卡第 1 次被拦 3 个硬错误：未授
 - **状态**：原 Decision = PASS，**2026-09-11 晚降级 CONDITIONAL，无偏复核后维持 CONDITIONAL**。复核过程：原名《长生剑匣》同稿件/同 harness/同问题集重跑（戏剧性发现如实保留：番茄《长生匣》页面级核实、古龙《长生剑》意象百科级、起点《长生剑匣之剑道》单一快照级未获二次证实——研究组标注 FACT/A+未证实 的矛盾已记录为标注瑕疵）→ 人工盲评 A=51/B=84，**delta=+33**，落在灰烬男爵（+34）戏剧性区间，显著偏离青匣剑歌（+25）→ 对照组筛选污染成立。**裁定：维持 CONDITIONAL，不恢复 PASS**。未验证场景：研究包平淡无奇（无决定性发现）时研究是否仍有价值——全部有效样本均带戏剧性发现，需一个真正未经筛选、接受任何检索结果的随机干净样本补测。Primary Bottleneck 收敛为**检索供给成本**：CC 手工 30-40 分钟/样本不可规模化，WB 通道超时不可靠。**下一步 = 补无戏剧性随机样本 + Automated Research Reproduction POC，均未自行启动**；检索架构/生产接入仍冻结。
 - **路径偏差记录**：A/B harness 未经过 MarketAgent.run()（复用生产 prompt 原文+生产 LLM 路径），执行审计后用户裁决继续（选项 A）——该标记保留至任何生产化决策时重新审视。
 - **证据**：data/v26ap_novel_{west,east}.json、data/v26ap_package_{west,east}.json、data/v26ap_phase_aplus_experiment.py、data/v26ap_report_{west,east}_{A,B}.json、data/v26ap_blind_map.json、data/v26ap_blind_*.md。
+
+## V2.7 交付详情（2026-09-11，三阶段一次完成，测试 186/186）
+
+- **阶段 1 策略 2（Prompt 契约）**：writer.yaml 铁律 13-17（视角纪律/情绪外化/信息留白/时间表述规范/套话黑名单）+ 情绪外化正反对照风格基准；rewrite_system 同步纪律；outline.yaml 铁律 14（章卡只约定"发生什么"）；editor.yaml 四个文风诊断字段（immersion_score / narration_density / cliche_hits / pov_violations——**只诊断不参与 need_rewrite**）+ 视角/情绪外化/时间表述检查要点。风格基准为 CC 撰写的方向性示例，用户可随时替换为认可选段（替换时注意保留"反例/正例"结构）。
+- **阶段 2 策略 1（时间线代码化）**：章卡新增 elapsed_days（故事开始至本章开始天数）/ duration_hours（本章持续小时），存 chapter_card JSON——不动 schema、不触碰 story_bible（铁律 #2 完好）。core/timeline.py 纯算术：倒流/非数值/非正时长 → Card Gate 结构化预检 hard error（带数字与修法）；跳时间不报错（网文惯例）；旧格式章卡（无坐标字段）兼容跳过。CardGateFailedError.conflict_summary = 两次尝试 hard_errors 去重合并的最小冲突集，main.py run 输出。**正文内时间表述提取（Ch7 类正文内部矛盾）未实现**——Writer 时间表述规范（阶段 1）+ Editor 时间表述检查要点先行覆盖，正文级代码化列为 V2.8 候选。
+- **阶段 3 策略 3（检索基建）**：core/retrieval.py 工具层（httpx、TTL 缓存、指数退避重试、ddg/bing/baidu/fanqie_author 四后端；**非 Agent、未接入 pipeline、生产接入冻结维持**）。**v26r 探路实测（2026-09-11 晚，只读 HTTP 零 LLM token）**：DDG html 端点 200 且正则可解析（返回番茄/起点/QQ阅读书籍页链接）；Bing 200 可达；百度返回安全验证页（反爬拦截，不可用）；番茄 author/reading 两个直连 API 200 但空体（len=0，不可用）→ **当前唯一可靠后端=DDG，已设为默认**。证据：data/v26r_backend_probe_results_20260911.txt。
+- **选题两层分离（设计记录，未实现）**：现状 IdeaAgent 一次生成 topic+hook+卖点，选题的"市场验证"与"创意生成"混在一起。设计方向：创意生成（IdeaAgent）→ 检索验证（工具层查重名/竞品密度）→ 人工选定，验证层复用 RetrievalClient 而非新 Agent。是否实现待用户决策，未自行启动。
 
 ## 已知问题（技术债务）
 

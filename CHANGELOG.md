@@ -2,6 +2,15 @@
 
 格式：日期 / 版本 / 修改内容 / 涉及文件 / 风险 / 测试结果。
 
+## 2026-09-11 · V2.7（写作纪律三层加固：Prompt 契约 + 时间线代码化 + 检索基建，用户裁决"都做"）
+
+- **阶段 1（策略 2，Prompt 契约重构）**：writer.yaml 新增铁律 13-17——视角纪律（单一视点/禁全知旁白）、情绪外化、信息留白（禁总结式收束句）、时间表述规范（单调向前/禁同章自相矛盾，直接对应 Ch7"二十分钟 vs 明天午夜"事故）、套话黑名单（9 条+同类变体）；附情绪外化正反对照风格基准。rewrite_system 同步纪律并修复既有编号重复。outline.yaml 新增铁律 14 契约边界：章卡只约定"发生什么"不约定"怎么写"。editor.yaml 新增四个文风诊断字段（immersion_score / narration_density / cliche_hits / pov_violations，只诊断不参与重写判定）与三项检查要点（视角/情绪外化/时间表述）；editor_agent.py 加 setdefault 结构兜底。
+- **阶段 2（策略 1，时间线代码化）**：章卡新增结构化时间坐标 elapsed_days / duration_hours（存 chapter_card JSON，不触碰 story_bible 与 schema——铁律 #2 不破）。core/timeline.py 纯算术校验（零 token）：字段缺失/非数值/非正时长 → hard error；本章开始坐标早于上一章结束坐标 → "时间倒流" hard error，带具体数字与 fix_hint。接入 Card Gate 结构化预检（代码判定最终结论一部分，LLM 无权推翻）；OutlineAgent 注入上一章时间坐标文本。Card Gate 二连败升级路径：CardGateFailedError 新增 conflict_summary（两次尝试 hard_errors 按 check+description 去重合并的最小冲突集），main.py run 输出供人工决策（Ch10 式场景）。旧格式章卡（无坐标）兼容：仅跳过算术，不误伤。
+- **阶段 3（策略 3，检索基建）**：core/retrieval.py 检索工具层（httpx + 进程内 TTL 缓存 + 指数退避重试；后端：ddg/bing/baidu/fanqie_author）——**不是 Agent、不进 AGENT_REGISTRY、未接入 pipeline**（生产接入维持冻结，等用户决策）。config.yaml 新增 retrieval 节；requirements.txt +httpx。v26r 探路收尾：httpx2 不可用改 httpx 并实跑（只读 HTTP、零 LLM token）——**DDG 可用且可解析（返回番茄/起点/QQ阅读链接）；Bing 可达；百度被安全验证拦截；番茄两个直连 API 返回空体（len=0）不可用**。证据 data/v26r_backend_probe_results_20260911.txt（data/ 不入库）。选题生成/验证分层：仅记录设计方向（见 PROJECT_STATUS），未实现 TopicGenerator（不过度工程化）。
+- **文件**：prompts/writer.yaml、prompts/outline.yaml、prompts/editor.yaml、agents/editor_agent.py、agents/outline_agent.py、agents/card_gate.py、core/pipeline.py、core/timeline.py（新）、core/retrieval.py（新）、config.yaml、requirements.txt、main.py、tests/test_prompt_contract.py（新）、tests/test_timeline.py（新）、tests/test_retrieval.py（新）、tests/fixtures.py、tests/test_{card_gate,memory,narrative_progression,card_compliance}.py（第 2 章章卡补合法时间坐标 0.1 天）、PROJECT_STATUS.md、CHANGELOG.md、AI_CONTEXT.md。
+- **风险**：低-中。①时间坐标由 LLM 填数，Outline 仍可能填错，但错误现在被零 token 预检确定性拦截（Ch10 式"两次拿到反馈仍错"将变成带数字的最小冲突集而非模糊重试）；②Editor 新增诊断字段依赖 LLM 输出，缺失时代码兜底为空值；③检索工具层未做反爬对策（百度/番茄直连失败已如实记录），DDG 为默认后端；④真机效果（Writer 视角纪律实际遵守率）未验证——需下次真机 run 观察 immersion/cliche_hits 数据。
+- **测试**：186/186 全绿（基线 146 + 新增 40：prompt 契约 12 / 时间线 18 / 检索 10；6 个既有测试因第 2 章章卡需合法时间坐标而适配——非标准削弱：新校验生效的必然要求）。真机零 LLM 调用（探路为纯 HTTP 只读）。
+
 ## 2026-09-11 · V2.6 W3（Writer Reliability Probe，裁决 CONDITIONAL PASS）
 
 - **内容**：Book #8 Ch7-10 连续纯 Level 0 生产探针（WB 执行生产管线，CC 逐章审计，生产代码冻结零修改）。结果：Ch7-9 全部 Level 0（零人工干预、干预率 0%），hidden-info 违规 0/3——W2 暴露的 Ch3 泄露/Ch6 过写同源风险**未复现**；Writer 约束违规 1 次（Ch9 初稿漏执行 main_event 三节拍，Compliance+Editor 双捕获、重写闭环自动修复，终版节拍齐全）；时间锚点 2 项漏网（Ch7 正文内部"距离午夜二十分钟"vs"明天午夜"矛盾、Ch9 超卡 span 2.5 小时，Editor/Consistency 均未捕获）。**Ch10 被 Card Gate 连续 2 次拦截（硬错误 4→2：时间锚点矛盾+内部矛盾），Outline agent 两次拿到精确修正反馈仍产出时间不一致的章卡，Writer 未被调用——生产链新瓶颈=Outline 层时间锚点推理随章节累积恶化**。质量：overall 79-85、pull 86-90，无崩塌。裁决：**Writer Reliability = CONDITIONAL PASS**（轻微违规+自动机制完整修复+零人工+无同源违规复现+质量稳定；未达 PASS 因 Ch7-10 未全部生产且时间纪律漏网）。20K 商业试验由项目负责人裁决；Ch10 重试需人工决策。

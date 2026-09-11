@@ -36,3 +36,11 @@ consistency:
   confirmation:                 # V2.4 B0：硬冲突二次确认（初检保持敏感 0.7，确认保持精确 0.2）
     temperature: 0.2
     max_tokens: 3000
+
+retrieval:                       # V2.7 策略3：检索工具层（core/retrieval.py，非 Agent，未接入 pipeline）
+  backend: "ddg"                 # ddg / bing / baidu / fanqie_author
+  timeout: 12.0
+  max_retries: 2
+  retry_base_delay: 1.5          # 重试退避基数（秒）
+  cache_ttl: 3600                # 同一 (backend, query) 缓存秒数
+  max_results: 10

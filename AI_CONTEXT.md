@@ -2,7 +2,7 @@
 
 ## 这个项目是什么
 
-AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bible → Chapter Card → **Card Gate 质检** → 写作 → 审稿/定点重写 → 一致性 → 记忆/新鲜度 → 导出。CLI 工具，无 Web。当前版本 V2.3 第一阶段（Card Gate）。
+AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bible → Chapter Card → **Card Gate 质检（含零 token 时间线预检）** → 写作 → 审稿/定点重写 → 一致性 → 记忆/新鲜度 → 导出。CLI 工具，无 Web。当前版本 V2.7（三策略：Prompt 契约 / 时间线代码化 / 检索基建）。
 
 ## 任务 → 文件路由（改什么去哪）
 
@@ -12,6 +12,8 @@ AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bibl
 | 改流程编排（加步骤/改顺序/重试） | `core/pipeline.py`（PipelineRunner） | Agent 互不调用，一切流程在这里 |
 | 改 LLM 调用/重试/成本统计 | `core/llm.py` | 所有模型调用唯一入口 |
 | 改章卡质检规则 | `prompts/card_gate.yaml` + `agents/card_gate.py`（结构化检查部分） | 注意：发动机/Hook 重复只警告不 FAIL |
+| 改章间时间线校验 | `core/timeline.py`（纯算术，零 token） | 时间坐标存 chapter_card JSON（elapsed_days/duration_hours），不碰 story_bible |
+| 改检索后端/缓存/重试 | `core/retrieval.py` + `config.yaml::retrieval` | 工具层非 Agent，未接入 pipeline；测试用 httpx.MockTransport 零真实网络 |
 | 改数据库 | `database/schema.sql` | 需明确阶段需求才动，动完同步 ARCHITECTURE.md |
 | 改 CLI | `main.py` | demo=单章流程；run=连续生产 |
 | 改重写触发阈值 | `core/pipeline.py::REWRITE_SCORE_THRESHOLDS` + `need_rewrite()` | |
@@ -31,7 +33,7 @@ AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bibl
 
 ## 工作流约定
 
-1. 测试：`venv/Scripts/python.exe -m unittest discover -s tests`，基线 98 项全绿，交付前必须全绿；测试零真实 API 消耗
+1. 测试：`venv/Scripts/python.exe -m unittest discover -s tests`，基线 186 项全绿，交付前必须全绿；测试零真实 API 消耗、零真实网络（retrieval 测试用 httpx.MockTransport）
 2. 真机验证（demo/run）消耗真实 token，只在用户明确要求时执行；压测数据记入 PROJECT_STATUS.md
 3. 完成阶段后：更新 PROJECT_STATUS.md + CHANGELOG.md（日期/内容/文件/风险/测试结果）
 4. 每次修改前先想：会不会误伤"反创作警察"原则、会不会降低既有检查标准
@@ -44,3 +46,4 @@ AI 小说生产流水线（Python + SQLite + DeepSeek）：选题 → Story Bibl
 - **V2.4 B0 起 Consistency 有候选时会有第二次 LLM 调用**：初检关键词"一致性审查员"、确认关键词"硬冲突二次确认"（两者不得出现在对方模板中）；ScriptedLLM 序列需在 CONSISTENCY_FAIL 后插入确认响应；confirmation 模板见 prompts/consistency.yaml，确认层 temperature 0.2（config.yaml consistency.confirmation）
 - 章卡字段全表在 `agents/outline_agent.py::CHAPTER_CARD_KEYS`，加字段要同步 outline.yaml、fixtures、card_gate 检查
 - 时间判定是网文标准：分钟级出入是 warning，只有真矛盾才硬失败
+- 章卡时间坐标 elapsed_days / duration_hours（V2.7 新增）由 Card Gate 结构化预检硬校验：缺失/非数值/非正时长/相对上一章倒流 = hard error；旧库无字段的章卡自动跳过（兼容）
