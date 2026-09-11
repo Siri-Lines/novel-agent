@@ -66,6 +66,11 @@ class EditorAgent(BaseAgent):
         review.setdefault("story_state_advance_reason", "LLM 未输出该字段")
         review.setdefault("chapter_function", {"primary": "", "secondary": ""})
         review.setdefault("power_dependency", "none")
+        # 文风诊断字段（V2.7 策略2）：只诊断与留痕，不参与 need_rewrite 判定
+        review.setdefault("immersion_score", None)
+        review.setdefault("narration_density", "")
+        review.setdefault("cliche_hits", [])
+        review.setdefault("pov_violations", [])
 
         summary = (
             f"[{version_label}] 总分 {review.get('overall_score')}，AI味 {review.get('ai_flavor_score')}，"
