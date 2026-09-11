@@ -33,7 +33,6 @@ pipeline:
   allow_fallback: true          # 阶段失败时允许回退到上一阶段
 
 consistency:
-  pass_score: 80                # ConsistencyAgent 通过分数线
   confirmation:                 # V2.4 B0：硬冲突二次确认（初检保持敏感 0.7，确认保持精确 0.2）
     temperature: 0.2
     max_tokens: 3000
