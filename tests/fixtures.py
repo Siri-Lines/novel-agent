@@ -84,3 +84,26 @@ GATE_FAIL = {
     "repetition_risk": "low",
     "engine_note": "",
 }
+
+# 硬冲突二次确认预设（V2.4 B0）：judgments 按 candidate_index 一一对应初检候选
+CONFIRMATION_CONFIRM = {
+    "judgments": [{
+        "candidate_index": 1,
+        "confirmation": "confirmed_hard",
+        "canonical_reference": "Bible 人物设定：张三性格坚韧",
+        "evidence_in_chapter": "正文：张三跪地大哭放弃行动",
+        "reason": "正文行为与已登记性格直接矛盾",
+    }],
+    "confirmation_summary": "确认 1 条硬冲突",
+}
+
+CONFIRMATION_DOWNGRADE = {
+    "judgments": [{
+        "candidate_index": 1,
+        "confirmation": "downgrade_warning",
+        "canonical_reference": "无",
+        "evidence_in_chapter": "正文：伏笔仅一笔带过",
+        "reason": "伏笔偏弱属质量判断，无 Canonical 依据证明事实矛盾",
+    }],
+    "confirmation_summary": "降级 1 条为警告",
+}

@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agents.consistency_agent import ConsistencyAgent
 from core.story_bible import save_story_bible
 from database.db import init_db
-from tests.fakes import StaticLLM
-from tests.fixtures import BIBLE, CARD
+from tests.fakes import KeywordLLM
+from tests.fixtures import BIBLE, CARD, CONFIRMATION_CONFIRM
 
 
 def make_chapter(db):
@@ -28,10 +28,15 @@ def make_chapter(db):
 
 
 class TestConsistencyAgent(unittest.TestCase):
-    def _run(self, result):
+    def _run(self, result, confirmation=None):
         db = init_db(Path(tempfile.mkdtemp()) / "t.db")
         _, chapter_id = make_chapter(db)
-        agent = ConsistencyAgent(StaticLLM(result), db, {"consistency": {"pass_score": 80}})
+        responses = {"一致性审查员": result}
+        if confirmation is not None:
+            responses["硬冲突二次确认"] = confirmation
+        agent = ConsistencyAgent(
+            KeywordLLM(responses), db, {"consistency": {"pass_score": 80}}
+        )
         out = agent.run(chapter_id)
         row = db.execute(
             "SELECT * FROM reviews WHERE chapter_id = ?", (chapter_id,)
@@ -53,7 +58,7 @@ class TestConsistencyAgent(unittest.TestCase):
         db, out, _ = self._run({
             "score": 88, "hard_conflicts": [{"type": "人物", "description": "矛盾", "suggestion": "改"}],
             "warnings": [], "suggestions": [],
-        })
+        }, dict(CONFIRMATION_CONFIRM))
         self.assertFalse(out["passed"])
         db.close()
 
@@ -80,7 +85,7 @@ class TestConsistencyAgent(unittest.TestCase):
         db, out, _ = self._run({
             "score": 75, "hard_conflicts": [{"type": "时间线", "description": "同一时间出现在两处", "suggestion": ""}],
             "warnings": [], "suggestions": [],
-        })
+        }, dict(CONFIRMATION_CONFIRM))
         self.assertFalse(out["passed"])
         db.close()
 
@@ -88,7 +93,7 @@ class TestConsistencyAgent(unittest.TestCase):
         db, out, _ = self._run({
             "score": 78, "hard_conflicts": [{"type": "能力越界", "description": "提前使用锁定能力", "suggestion": ""}],
             "warnings": [], "suggestions": [],
-        })
+        }, dict(CONFIRMATION_CONFIRM))
         self.assertFalse(out["passed"])
         db.close()
 
@@ -96,7 +101,7 @@ class TestConsistencyAgent(unittest.TestCase):
         db, out, row = self._run({
             "score": 70, "hard_conflicts": [{"type": "人物", "description": "冲突", "suggestion": "改"}],
             "warnings": [], "suggestions": [],
-        })
+        }, dict(CONFIRMATION_CONFIRM))
         stored = json.loads(row["issues"])
         self.assertEqual(stored["hard_conflicts"][0]["type"], "人物")
         self.assertFalse(stored["passed"])

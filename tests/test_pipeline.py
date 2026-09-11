@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.pipeline import Pipeline, PipelineRunner, Stage
 from database.db import init_db
 from tests.fakes import KeywordLLM
-from tests.fixtures import BIBLE, CARD, GATE_PASS
+from tests.fixtures import BIBLE, CARD, CONFIRMATION_CONFIRM, GATE_PASS
 
 
 def make_db():
@@ -145,6 +145,7 @@ class TestRunnerFlow(unittest.TestCase):
             "一致性审查员": {"score": 50, "hard_conflicts": [{"type": "人物", "description": "冲突",
                                                              "suggestion": "改"}],
                              "warnings": [], "suggestions": []},
+            "硬冲突二次确认": dict(CONFIRMATION_CONFIRM),
         }, text_response="# 正文")
         runner = PipelineRunner(self.db, llm, self.config)
         book_id = runner.create_book(title="x", topic="y")

@@ -11,7 +11,7 @@ from agents.editor_agent import EditorAgent
 from core.pipeline import Pipeline, PipelineRunner, Stage
 from database.db import init_db
 from tests.fakes import GOOD_REVIEW, ScriptedLLM
-from tests.fixtures import BIBLE, CARD, COMPLIANCE_OK, GATE_PASS
+from tests.fixtures import BIBLE, CARD, COMPLIANCE_OK, CONFIRMATION_CONFIRM, GATE_PASS
 
 MEMORY = {
     "chapter_number": 99,  # 故意写错，代码应强制以数据库为准
@@ -187,7 +187,8 @@ class TestMultiChapter(unittest.TestCase):
     def test_produce_next_chapter_consistency_fail(self):
         llm = ScriptedLLM(
             json_responses=[dict(CARD), dict(GATE_PASS), dict(COMPLIANCE_OK), dict(GOOD_REVIEW),
-                            dict(CONSISTENCY_FAIL), dict(MEMORY), dict(NOVELTY)],
+                            dict(CONSISTENCY_FAIL), dict(CONFIRMATION_CONFIRM),
+                            dict(MEMORY), dict(NOVELTY)],
             chat_responses=["# 第二章正文"],
         )
         book_id, _, runner, result = self._produce(llm)
