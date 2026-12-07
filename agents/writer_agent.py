@@ -73,6 +73,30 @@ class WriterAgent(BaseAgent):
             max_words=max_words,
         ))
 
+    def split(self, chapter_id: int, review: dict) -> str:
+        """拆章重写（Split Revision，V2.10）：把超限章节拆为上下两个小章。
+
+        返回以 ---SPLIT--- 分界的完整文本，不落库——由 PipelineRunner 校验
+        分界标记、两侧字数与体量均衡后，才决定是否拆成两行落库。
+        """
+        chapter = self.get_chapter(chapter_id)
+        book_id = chapter["book_id"]
+        bible = load_story_bible(self.db, book_id)
+        card = json.loads(chapter["chapter_card"])
+
+        writing = self.config.get("writing", {})
+        max_words = card.get("max_words") or writing.get("max_words", 3500)
+
+        return self.llm.chat(self.messages_from(
+            system_key="split_system", user_key="split_user",
+            bible=json.dumps(bible, ensure_ascii=False),
+            card=json.dumps(card, ensure_ascii=False),
+            hidden_info_boundary=self._hidden_info_boundary(card),
+            original_chapter=chapter["content"] or "",
+            split_instruction=json.dumps(review, ensure_ascii=False),
+            max_words=max_words,
+        ))
+
     @staticmethod
     def _hidden_info_boundary(card: dict) -> str:
         """由 information_hidden 逐条渲染"可以怀疑、不能确认"的负向约束（V2.4）。"""

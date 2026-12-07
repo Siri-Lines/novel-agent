@@ -2,23 +2,48 @@
 
 只有 StoryAgent 允许调用 save_story_bible 修改 Bible；
 WriterAgent / EditorAgent / ConsistencyAgent 只能通过 load_story_bible 读取。
+
+V2.11：新增三段事实锁定表（protagonist_facts / world_facts / relationship_facts）
+为必需段落——只在 save 时校验，旧书（load 路径）不受影响。
 """
 import json
 
 REQUIRED_SECTIONS = [
     "premise", "world", "characters", "factions", "locations",
     "timeline", "power_system", "glossary", "unresolved_threads", "forbidden_facts",
+    "protagonist_facts", "world_facts", "relationship_facts",
 ]
 
 LIST_SECTIONS = [
     "characters", "factions", "locations", "timeline",
-    "glossary", "unresolved_threads", "forbidden_facts",
+    "glossary", "unresolved_threads", "forbidden_facts", "relationship_facts",
 ]
+
+# 事实锁定表（V2.11）：dict 段落，None 兜底为空 dict
+DICT_SECTIONS = ("protagonist_facts", "world_facts")
+
+# 事实锁定表内必须存在的键（缺失时校验失败，保证锁定表结构可消费）
+DICT_SECTION_KEYS = {
+    "protagonist_facts": (
+        "age", "identity", "ability", "personality", "current_goal",
+        "long_term_goal", "known", "unknown", "resources", "costs",
+    ),
+    "world_facts": (
+        "confirmed_rules", "unconfirmed_rules", "known_factions",
+        "known_limits", "ability_boundaries", "forbidden",
+    ),
+}
 
 
 def validate_story_bible(bible: dict) -> list[str]:
-    """返回缺失的必需段落名列表，空列表表示通过。"""
-    return [s for s in REQUIRED_SECTIONS if not bible.get(s)]
+    """返回缺失/不合规的必需段落名列表，空列表表示通过。"""
+    missing = [s for s in REQUIRED_SECTIONS if not bible.get(s)]
+    # 事实锁定表结构校验：段落存在但缺关键键 = 锁定表不完整（同样视为缺失）
+    for section, keys in DICT_SECTION_KEYS.items():
+        data = bible.get(section)
+        if isinstance(data, dict):
+            missing += [f"{section}.{k}" for k in keys if k not in data]
+    return missing
 
 
 def normalize_bible(bible: dict) -> dict:
@@ -39,6 +64,9 @@ def normalize_bible(bible: dict) -> dict:
             bible[key] = "\n".join(str(v) for v in value)
         elif not isinstance(value, str):
             bible[key] = json.dumps(value, ensure_ascii=False)
+    for key in DICT_SECTIONS:  # 事实锁定表（V2.11）
+        if bible.get(key) is None:
+            bible[key] = {}
     return bible
 
 

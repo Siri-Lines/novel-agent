@@ -11,6 +11,7 @@ passed 只由 hard_errors 决定；发动机重复/Hook 同构等一律走 warni
 """
 import json
 
+from core.repetition import escalation_text, pattern_in_card, persistent_patterns
 from core.story_bible import load_story_bible, pick
 from core.timeline import load_prev_card, validate_timeline
 
@@ -137,6 +138,29 @@ class CardGateAgent(BaseAgent):
             })
         return json.dumps(out, ensure_ascii=False)
 
+    def repetition_escalation_check(self, book_id: int, chapter_no: int, card: dict) -> dict:
+        """P0 升级路径：连续 ≥2 章标记的过度模式在新章卡中确定性复现 → hard error。
+
+        措辞复现（模式原文出现在章卡字段）由代码判定，LLM 无权推翻；
+        同构复用（措辞变了但叙事功能没变）由 LLM 按 escalation 上下文判断
+        （prompt 注入，check=repetition_escalation）。连续 3 章复刻自此
+        从 warning 升级为 hard，进入既有的 Gate 反馈重试闭环。
+        """
+        persistent = persistent_patterns(self.db, book_id, chapter_no, min_streak=2)
+        hard_errors = []
+        for d in persistent:
+            if pattern_in_card(d["pattern"], card):
+                hard_errors.append(_error(
+                    "repetition_escalation",
+                    (f"过度模式「{d['pattern']}」已连续 {d['streak']} 章被标记"
+                     f"（第 {','.join(str(c) for c in d['chapters'])} 章），"
+                     f"本章章卡再次原样复用"),
+                    evidence=f"章卡字段中出现「{d['pattern']}」",
+                    fix_hint=("更换该模式的叙事功能（场景作用/冲突类型/解决方式），"
+                              "仅替换名词不算规避"),
+                ))
+        return {"persistent_patterns": persistent, "hard_errors": hard_errors}
+
     def run(self, book_id: int, chapter_id: int, card: dict, attempt: int = 1) -> dict:
         chapter_no = card.get("chapter_no") or 1
         bible = load_story_bible(self.db, book_id)
@@ -149,6 +173,8 @@ class CardGateAgent(BaseAgent):
         prev_card_dict = load_prev_card(self.db, book_id, chapter_no)
 
         structural = self.structural_check(bible, card, prev_card=prev_card_dict)
+        # P0 升级路径：连续过度模式的确定性复现检查 + LLM 升级判定上下文注入
+        escalation = self.repetition_escalation_check(book_id, chapter_no, card)
 
         gate_cfg = self.config.get("card_gate", {})
         result = self.llm.chat_json(self.messages(
@@ -159,11 +185,14 @@ class CardGateAgent(BaseAgent):
             previous_card=previous_card,
             card=json.dumps(card, ensure_ascii=False),
             structural_findings=json.dumps(structural, ensure_ascii=False),
+            persistent_patterns=escalation_text(escalation["persistent_patterns"]),
         ), temperature=gate_cfg.get("temperature", 0.2),
             max_tokens=gate_cfg.get("max_tokens", 1500))
 
         # 合并结构化结果：代码判定是最终结论的一部分，LLM 无权推翻
-        hard_errors = list(structural["hard_errors"]) + list(result.get("hard_errors") or [])
+        hard_errors = (list(structural["hard_errors"])
+                       + escalation["hard_errors"]
+                       + list(result.get("hard_errors") or []))
         warnings = list(structural["warnings"]) + list(result.get("warnings") or [])
         result["hard_errors"] = hard_errors
         result["warnings"] = warnings
@@ -171,6 +200,11 @@ class CardGateAgent(BaseAgent):
         result.setdefault("feedback_for_outline", [])
         result.setdefault("repetition_risk", "low")
         result.setdefault("engine_note", "")
+        # P0 留痕：本次参与升级判定的连续过度模式
+        result["persistent_patterns"] = [
+            {"pattern": d["pattern"], "streak": d["streak"], "chapters": d["chapters"]}
+            for d in escalation["persistent_patterns"]
+        ]
         result["passed"] = not hard_errors
         result["retry_required"] = not result["passed"]
         result["attempt"] = attempt

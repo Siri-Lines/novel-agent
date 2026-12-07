@@ -69,4 +69,36 @@ class StoryAgent(BaseAgent):
                 "INSERT INTO facts (book_id, category, statement, source) VALUES (?, 'forbidden', ?, 'story_bible')",
                 (book_id, str(f)),
             )
+        # 事实锁定表（V2.11）：确认/未确认规则与边界写入 facts 表，
+        # 供 Consistency / Card Gate 检索——"已知/未知/假设分离"的数据基础。
+        world_facts = bible.get("world_facts")
+        if isinstance(world_facts, dict):
+            for rule in world_facts.get("confirmed_rules") or []:
+                self.db.execute(
+                    "INSERT INTO facts (book_id, category, statement, source) "
+                    "VALUES (?, 'rule_confirmed', ?, 'story_bible')",
+                    (book_id, str(rule)),
+                )
+            for rule in world_facts.get("unconfirmed_rules") or []:
+                self.db.execute(
+                    "INSERT INTO facts (book_id, category, statement, source) "
+                    "VALUES (?, 'rule_unconfirmed', ?, 'story_bible')",
+                    (book_id, str(rule)),
+                )
+            for limit in (world_facts.get("ability_boundaries") or []) + \
+                         (world_facts.get("known_limits") or []):
+                self.db.execute(
+                    "INSERT INTO facts (book_id, category, statement, source) "
+                    "VALUES (?, 'limit', ?, 'story_bible')",
+                    (book_id, str(limit)),
+                )
+        prot_facts = bible.get("protagonist_facts")
+        if isinstance(prot_facts, dict):
+            for key in ("known", "resources", "costs"):
+                for item in prot_facts.get(key) or []:
+                    self.db.execute(
+                        "INSERT INTO facts (book_id, category, statement, source) "
+                        "VALUES (?, 'protagonist', ?, 'story_bible')",
+                        (book_id, f"{key}: {item}"),
+                    )
         self.db.commit()

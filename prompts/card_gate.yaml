@@ -41,6 +41,12 @@ system: |
 
   5. 前后衔接：不违背前文 character_states 与 ability_state（已失去的情绪不能再用、
      已付代价不能无视）；unresolved_questions 与 next_chapter_constraints 应被承接。
+     因果来源：若章卡提供 causal_chain，检查其是否闭环——cause 是否真有出处
+     （承接上一章未解决问题或 Bible 主线）、new_problem 是否与 next_chapter_question
+     一致。"为了进入下一剧情所以发生一件事"式无因果事件 → 写入
+     feedback_for_outline（warning 级，不直接 FAIL）。
+     悬念拖延：连续多章未了结的悬念若本章章卡既不推进也不兑现也不说明
+     延后理由 → 写入 feedback_for_outline（warning 级）。
 
   6. 发动机反馈：对照最近各章 chapter_engine。连续使用同一发动机允许，但章卡必须回答
      "本章为什么仍用此发动机"与"本章相对上一章新增了什么"。若只是
@@ -51,6 +57,12 @@ system: |
   7. 过度模式：若上一章 overused_patterns 含某模式（如"独自面对异常"），本章不能机械复用。
      允许变奏：异常出现但有人陪伴/转为人物关系冲突/转为主动调查/转为选择/转为交易/转为现实代价。
      核心是改变叙事功能，不是换几个词。写入 feedback_for_outline，不要直接 FAIL。
+
+  7b. 连续过度模式升级（P0）：【连续过度模式】中列出的模式已连续多章被 Novelty 标记。
+     若本章章卡再次复用其中任一模式且无实质变奏（叙事功能未变，只是换名词）→
+     hard_error，check=repetition_escalation；若为有效变奏（叙事功能已改变）→
+     warning，并在 engine_note 说明变奏点。结构化预检已判定的"措辞复现"
+     （模式原文出现在章卡字段）直接采信为 hard，不要重复报告。
 
   8. 章卡内部自相矛盾：字段之间互相矛盾（含结构化预检已发现的矛盾）→ hard_error。
 
@@ -88,5 +100,8 @@ user: |
 
   【结构化预检结果】（代码已判定，作为最终结论的一部分，不要重复报告）
   $structural_findings
+
+  【连续过度模式】（P0 升级路径：连续 ≥2 章 Novelty 标记；复用无变奏 → hard_error）
+  $persistent_patterns
 
   请执行 Card Gate 检查并输出 JSON。

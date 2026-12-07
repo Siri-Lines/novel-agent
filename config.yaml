@@ -28,6 +28,12 @@ writing:
   target_words: 3000            # 每章目标字数（参考值，不硬性要求）
   min_words: 2500               # 建议最低正常长度
   max_words: 3500               # 主要控制上限（剧情完整优先，允许自然超出）
+  hard_over_ratio: 1.15         # V2.8 P2a：超出 max_words 该比例以上 → 一次定向压缩（自然小幅超出不受影响）
+  split_on_over: true           # V2.10：压缩/重写后终版仍超硬上限 → 拆为（上）（下）两个小章（保剧情连贯优先于二次压缩）
+
+style:                           # V2.8 P2b：文风治理闭环（Editor 文风诊断 → 定向重写）
+  max_cliche_hits: 3             # cliche_hits 达到该数触发一次定向文风重写
+  high_density_immersion_floor: 60  # narration_density=high 且 immersion_score 低于该值触发
 
 pipeline:
   allow_fallback: true          # 阶段失败时允许回退到上一阶段
@@ -37,8 +43,9 @@ consistency:
     temperature: 0.2
     max_tokens: 3000
 
-retrieval:                       # V2.7 策略3：检索工具层（core/retrieval.py，非 Agent，未接入 pipeline）
-  backend: "ddg"                 # ddg / bing / baidu / fanqie_author
+retrieval:                       # V2.8 P1a：检索工具层接入（core/retrieval.py，非 Agent）
+  enabled: true                  # false 时所有检索路径降级运行（MarketAgent 纯内省、选题查重跳过）
+  backend: "ddg"                 # ddg / bing / baidu / fanqie_author（实测仅 ddg 可靠）
   timeout: 12.0
   max_retries: 2
   retry_base_delay: 1.5          # 重试退避基数（秒）

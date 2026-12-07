@@ -8,6 +8,8 @@
 import json
 
 from core.story_bible import load_story_bible
+from core.suspense import ledger_text, suspense_ledger
+from core.text_time import check_text_time
 
 from .base import BaseAgent
 from .card_gate import NEW_EXTENSION_PATTERNS, _flatten_text, _no_new_power_claimed
@@ -37,9 +39,14 @@ class EditorAgent(BaseAgent):
         else:
             length_status = "NORMAL"
 
+        # 悬念账本（V2.11，零 token）：此前各章未解决悬念的跨章追踪，
+        # 注入评审上下文供 suspense_progress / drop_risk 诊断
+        ledger = suspense_ledger(self.db, chapter["book_id"], chapter["chapter_no"])
+
         review = self.llm.chat_json(self.messages(
             bible=json.dumps(bible, ensure_ascii=False),
             card=json.dumps(card, ensure_ascii=False),
+            suspense_ledger=ledger_text(ledger),
             content=content,
             word_count=word_count,
             length_status=length_status,
@@ -71,6 +78,24 @@ class EditorAgent(BaseAgent):
         review.setdefault("narration_density", "")
         review.setdefault("cliche_hits", [])
         review.setdefault("pov_violations", [])
+        # 心理在场诊断（V2.9）：只诊断，"low" 由文风治理闭环消费
+        review.setdefault("psych_depth", "")
+        # 读者留存与悬念推进诊断（V2.11）：只诊断与留痕，不参与 need_rewrite
+        review.setdefault("reader_retention",
+                          {"why_continue": "", "drop_risk_point": "",
+                           "strongest_suspense": ""})
+        review.setdefault("suspense_progress", [])
+
+        # 正文时间表述 vs 章卡坐标比对（V2.8 P1b，零 token）：
+        # findings 留痕 + 注入 problems（定点重写可见），但不单独触发 need_rewrite
+        time_check = check_text_time(content, card)
+        review["time_expression_check"] = time_check
+        if time_check.get("findings"):
+            problems = review.setdefault("problems", [])
+            if not isinstance(problems, list):
+                problems = review["problems"] = []
+            for f in time_check["findings"]:
+                problems.append(f"[时间表述] {f['description']}（修法：{f['fix_hint']}）")
 
         summary = (
             f"[{version_label}] 总分 {review.get('overall_score')}，AI味 {review.get('ai_flavor_score')}，"
@@ -106,6 +131,12 @@ class EditorAgent(BaseAgent):
             previous_memory=self.memory_context(chapter["book_id"], chapter["chapter_no"]),
         ))
         memory["chapter_number"] = chapter["chapter_no"]  # 以数据库为准
+        # 场景状态（V2.11）：Plot State 的空间/时间锚点，防瞬移/时间断档
+        scene = memory.setdefault("scene_state", {})
+        if not isinstance(scene, dict):
+            scene = memory["scene_state"] = {}
+        for k in ("location", "time_point", "present_characters", "protagonist_condition"):
+            scene.setdefault(k, "" if k in ("location", "time_point", "protagonist_condition") else [])
         ability = memory.get("ability_state")
         if not isinstance(ability, dict):
             ability = memory["ability_state"] = {}

@@ -14,9 +14,11 @@ class KeywordLLM:
     def __init__(self, json_responses=None, text_response="# 第一章\n测试正文"):
         self.json_responses = json_responses or {}
         self.text_response = text_response
+        self.last_prompt = ""  # 最近一次 chat_json 的完整 prompt（断言注入内容时用）
 
     def chat_json(self, messages, **kwargs):
         text = " ".join(str(m["content"]) for m in messages)
+        self.last_prompt = text
         for keyword, obj in self.json_responses.items():
             if keyword in text:
                 return obj

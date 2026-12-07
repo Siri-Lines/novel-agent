@@ -13,6 +13,31 @@ BIBLE = {
     "glossary": [{"term": "觉醒", "definition": "普通人获得异能的过程。"}],
     "unresolved_threads": [{"name": "张三的身世", "description": "张三父母失踪之谜，后期回收。"}],
     "forbidden_facts": ["主角的雷电对管理局局长无效。"],
+    # 事实锁定表（V2.11）：三段必需，后续剧情必须遵守
+    "protagonist_facts": {
+        "age": "26", "identity": "快递员，独居",
+        "ability": "雷电异能，F 级，觉醒于第一章",
+        "personality": "遇事先权衡再行动，护短",
+        "current_goal": "弄清自己能力的来源",
+        "long_term_goal": "查清父母失踪真相",
+        "known": ["异能者世界存在"],
+        "unknown": ["父母的下落", "自己能力的上限"],
+        "resources": ["过硬的身体素质"],
+        "costs": ["使用能力后精神力透支"],
+    },
+    "world_facts": {
+        "confirmed_rules": ["异能者受管理局登记管理"],
+        "unconfirmed_rules": ["传闻：雷电系有隐藏的觉醒血统（主角推测）"],
+        "known_factions": ["管理局（官方监管）"],
+        "known_limits": ["F 级异能者无法对抗 B 级以上"],
+        "ability_boundaries": ["雷电异能每天全力释放不超过 3 次"],
+        "forbidden": ["F 级不能瞬移"],
+    },
+    "relationship_facts": [
+        {"members": "张三与妹妹张小满", "knows": "互相知道对方的存在与生活状况",
+         "knowledge_gap": "妹妹不知道张三已觉醒",
+         "conflict": "无", "attitude_toward_protagonist": "关心但察觉异常"},
+    ],
 }
 
 CARD = {

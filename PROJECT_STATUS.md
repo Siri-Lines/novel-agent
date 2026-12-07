@@ -2,7 +2,11 @@
 
 ## 当前版本
 
-**V2.7（写作纪律三层加固，2026-09-11 完成，用户裁决"都做"三策略）** — 针对 W3 暴露的两大瓶颈（时间纪律漏网、Ch10 式 Outline 时间推理失败）与 V2.6 收敛的检索供给链瓶颈，一次交付三个阶段：①Prompt 契约重构（Writer 视角纪律/情绪外化/信息留白/时间表述规范/套话黑名单/风格基准；Outline 章卡契约边界；Editor 四个文风诊断字段，只诊断不参与重写判定）；②时间线代码化（章卡结构化时间坐标 elapsed_days/duration_hours，Card Gate 零 token 算术预检拦时间倒流；Gate 二连败输出去重最小冲突集供人工决策）；③检索基建（core/retrieval.py 工具层：缓存+重试+四后端，**未接入 pipeline**；v26r 探路收尾实测：DDG 可用可解析 / Bing 可达 / 百度安全验证拦截 / 番茄直连 API 空体不可用）。测试 186/186 全绿；真机零 LLM 调用。**真机效果未验证**——Writer 视角纪律遵守率、Outline 坐标填写正确率、immersion/cliche_hits 数据均需下次真机 run 观察。
+**V2.10（超限拆章 + Book #9 对齐 9 小章 + Ch10 续写成功，2026-09-12 完成）** — ①**拆章规则**：用户裁决"超出字数拆章规则嵌入、保有连贯性、全书由 6 章变 9 小章"。机制=压缩优先、拆章兜底：edit_chapter 在压缩/重写后终版仍超硬上限（max_words×1.15=4025 字）时触发 writer.split（split_system 核心纪律"只拆不改"，拆分点选自然断点，上半章收悬念、下半章不回顾、心理两侧分布），`---SPLIT---` 标记校验（恰一个、两侧非空、各 ≤ 硬上限、小侧 ≥ 大侧 50%）+ Editor 合并重审 + 变差回退；_apply_split 插入（下）行并将后续章号上移；produce_next_chapter 上下部分分别过一致性/记忆/新鲜度（check_consistency_multi 阶段只推进一次）；cmd_run 改 while 循环按 DB MAX(chapter_no) 推进。config: writing.split_on_over=true。②**DB 对齐**：align9 脚本（备份 bak_20260912_align9）把手工修订的 4-6 章拆为 9 小章连续入库。③**对齐后遗症修复**：陈旧整章记忆+错位章号标签曾致 Ch10 Card Gate 二连败（7 硬错误）；fix_memory 脚本删除陈旧评审+backfill_chapter_memory 重建 [4,6,8] 记忆；recover_stage 脚本对末章两部分跑一致性（78 分通过）恢复阶段。④**Ch10 真机成功**：Gate 第 2 次通过（仅 2 警告），《第四把钥匙》2910 字，Editor 78/钩子 72/追读 80，Consistency 72 通过，Novelty 78/medium（6 条过度模式，第 11 章将首迎 P0 重复治理硬注入）。全书 10 章已导出。**拆章路径真机未触发**（本章未超限），由 280 项单测覆盖；测试 280/280 全绿。
+
+**V2.8（五项改进一次交付，2026-09-12 完成，用户裁决"做P0P1P2的升级"）** — 针对三大实证缺口各补一条治理/供给链路，全部零 LLM 判定优先、降级安全（检索/提取失败不阻断流程）：**P0 重复治理闭环**（core/repetition.py：Novelty overused_patterns 连续 ≥2 章 → Outline【重复治理指令】硬约束注入；连续命中模式在章卡确定性复现 → Card Gate hard error repetition_escalation，代码判定 LLM 无权推翻，有变奏降 warning）；**P1a 检索接入 + 选题两层分离**（MarketAgent 注入 DDG 检索结果 + S/A/B/C 证据纪律 prompt 重写，五档降级；verify_ideas 零 LLM 书名查重 risk/exact/near 写回 idea JSON，verify-ideas 子命令供人工核实——2026-09-12 撞名事故的机制化补丁）；**P1b 正文时间表述提取**（core/text_time.py 中文时长/跳天提取与章卡坐标算术比对，Ch7 型正文内部矛盾由 Editor 留痕+注入 problems，旧章卡兼容 skip）；**P2a 篇幅硬约束**（word_count 超 max_words×1.15 → 一次定向压缩 pass，Book #9 三章 4342/4263/3719 型超卡纯算术捕获）；**P2b 文风治理**（cliche_hits≥3 或高密度低沉浸 → 一次定向文风 pass，V2.7 只诊断字段的低成本闭环）。定向 pass 统一约束：确定性触发、一次机会、变差回退、不占 MAX_REWRITES 预算。测试 257/257 全绿（+66）。**真机效果未验证**——Book #9 Ch4+ 续写时观察：重复模式复刻率、Outline 指令遵守率、verify-ideas 查重命中率、篇幅达标率、cliche_hits 数据。
+
+**V2.7（写作纪律三层加固，2026-09-11 完成，用户裁决"都做"三策略）** — 针对 W3 暴露的两大瓶颈（时间纪律漏网、Ch10 式 Outline 时间推理失败）与 V2.6 收敛的检索供给链瓶颈，一次交付三个阶段：①Prompt 契约重构（Writer 视角纪律/情绪外化/信息留白/时间表述规范/套话黑名单/风格基准；Outline 章卡契约边界；Editor 四个文风诊断字段，只诊断不参与重写判定）；②时间线代码化（章卡结构化时间坐标 elapsed_days/duration_hours，Card Gate 零 token 算术预检拦时间倒流；Gate 二连败输出去重最小冲突集供人工决策）；③检索基建（core/retrieval.py 工具层：缓存+重试+四后端，V2.8 已接入 pipeline；v26r 探路收尾实测：DDG 可用可解析 / Bing 可达 / 百度安全验证拦截 / 番茄直连 API 空体不可用）。测试 186/186 全绿；真机零 LLM 调用。**真机效果未验证**——Writer 视角纪律遵守率、Outline 坐标填写正确率、immersion/cliche_hits 数据均需下次真机 run 观察。
 
 **V2.6 W3（Writer Reliability Probe，2026-09-11 完成，裁决 CONDITIONAL PASS）** — Book #8 Ch7-9 纯 Level 0 连续生产（零人工干预、干预率 0%）：hidden-info 违规 0/3（W2 的 Ch3 泄露/Ch6 过写同源风险**未复现**）；Writer 约束违规 1 次（Ch9 初稿漏执行 main_event 三节拍）被 Compliance+Editor 双捕获、重写闭环自动修复；时间锚点漂移 2 项（Ch7 正文内部"二十分钟 vs 明天午夜"矛盾、Ch9 超卡 span）未被下游捕获。**Ch10 在 Card Gate 被连续 2 次拦截（Outline 时间锚点推理失败，Writer 未调用）——生产链新瓶颈=Outline 层的章卡时间一致性随章节累积恶化**。裁决依据：轻微违规+自动修复+零人工+无同源违规复现+质量稳定=CONDITIONAL PASS；未达 PASS 因 Ch7-10 未全部生产且时间纪律有漏网。20K 商业试验是否进入由项目负责人裁决；Ch10 重试需人工决策（行状态 CARD_GATE_FAILED）。（V2.7 注：Ch10 式失败现在会输出带数字的最小冲突集；时间倒流在 Gate 前置算术层拦截。）
 
@@ -30,9 +34,18 @@
 | V2.3 P2 | **Narrative Progression**：Editor 推进诊断 9 字段（状态/关系/知识/不可逆后果/推进分/chapter_function/power_dependency）+ "删除本章测试"判定 + novelty/NP 划界 + Chapter Memory narrative_progression 子对象 |
 | V2.4 PA | **Card Compliance**（正文 vs 章卡执行边界，只留痕不做 Gate）：三档 hidden 判定 + 确定性越权扫描 + 节拍兑现；Writer 注入隐藏信息执行边界 |
 | V2.4 B0 | **Consistency 硬冲突二次确认**：初检(0.7)敏感产候选 → 确认层(0.2)逐条复核（Canonical Fact/章卡/时间锚点/能力边界/身份因果 五类直接证明），confirmed_hard 须带非空依据；fail-closed + 越界条目忽略 + 质量判断强制降级 warning；passed 只看 final hard_conflicts |
-| V2.7 | **写作纪律三层加固**：Prompt 契约（Writer 视角/情绪外化/时间表述/套话黑名单 + Outline 章卡边界 + Editor 文风诊断）；时间线代码化（章卡时间坐标 + Gate 零 token 算术预检 + 二连败最小冲突集）；检索工具层 core/retrieval.py（未接入 pipeline）+ v26r 探路收尾 |
+| V2.7 | **写作纪律三层加固**：Prompt 契约（Writer 视角/情绪外化/时间表述/套话黑名单 + Outline 章卡边界 + Editor 文风诊断）；时间线代码化（章卡时间坐标 + Gate 零 token 算术预检 + 二连败最小冲突集）；检索工具层 core/retrieval.py（V2.8 已接入 pipeline）+ v26r 探路收尾 |
+| V2.8 | **五项治理/供给闭环**：P0 重复治理（Novelty→Outline 指令注入 + Card Gate repetition_escalation 升级路径，core/repetition.py）；P1a 检索接入（MarketAgent DDG 注入 + 证据纪律 prompt）与选题两层分离（title_check 零 LLM 查重 + verify-ideas 命令）；P1b 正文时间表述提取（core/text_time.py 与章卡坐标比对）；P2a 篇幅硬约束（超 15% 定向压缩 pass）；P2b 文风治理（cliche/密度超标定向文风 pass）；定向 pass 统一：确定性触发、变差回退、不占重写预算 |
+| V2.9 | **反"文字冰冷"**：writer.yaml 铁律 14"情绪外化+心理在场"双要求（≥3 处/章，三类取二）+ 铁律 7/15 心理豁免 + 新增铁律 18 恐怖氛围三件套与铁律 19 基调连贯 + 风格基准扩至 8 组；editor.yaml 新增 psych_depth 诊断字段 + immersion 定义修正（流程文扣分）；pipeline 文风治理新增 psych_depth=low 触发、压缩 pass 保护心理节拍；rewrite_system 同步 |
+| V2.10 | **超限拆章**：writer.split（split_system"只拆不改"+ `---SPLIT---` 标记）+ pipeline 拆章触发/校验/合并重审/变差回退/_apply_split 章号位移 + check_consistency_multi 多部分一致性 + produce_next_chapter 拆章记忆/新鲜度分治 + cmd_run while 循环；config writing.split_on_over |
 
-## 最近一次修改（2026-09-10，V2.4 Phase A）
+## 最近一次修改（2026-09-12，V2.10 拆章 + Book #9 对齐与 Ch10 续写）
+
+- prompts/writer.yaml（split_system/split_user + 铁律 14d 决策判断与动机）、prompts/editor.yaml（psych_depth 判定扩展）、agents/writer_agent.py（split）、core/pipeline.py（_split_plan/_split_parts/_run_split_pass/_apply_split/check_consistency_multi）、main.py（while 循环 + 拆章输出）、config.yaml（split_on_over: true）、tests/test_prompt_contract.py（+3）、tests/test_length_control.py（+11）
+- 数据层（零 LLM 对齐 + LLM 修复）：data/align9_20260912.py（6→9 小章对齐，备份 bak_20260912_align9）、data/fix_memory_align9_20260912.py（陈旧记忆清理+重建）、data/recover_stage_align9_20260912.py（阶段恢复）
+- 真机：Ch10《第四把钥匙》生产成功（13 次调用），全书 10 章导出；V2.10 拆章真机未触发（本章 2813 字未超限）
+
+## 前次修改（2026-09-10，V2.4 Phase A）
 
 - Card Compliance：`prompts/editor.yaml`（compliance 模板）、`agents/editor_agent.py`（check_card_compliance + 结构预检）、`prompts/writer.yaml` + `agents/writer_agent.py`（隐藏信息执行边界渲染）、`core/pipeline.py`（edit_chapter 首次评审前调用，只留痕）、`main.py`（run 报告字段）、`tests/test_card_compliance.py`（新增 23 项）及 4 个既有测试文件的 LLM 序列适配
 - 零改动：need_rewrite / 阈值 / Card Gate / schema / 状态机 / Editor 评分 / Consistency 判定
@@ -119,6 +132,21 @@ Card Gate 五章全部放行（Ch5 章卡第 1 次被拦 3 个硬错误：未授
 - **阶段 3 策略 3（检索基建）**：core/retrieval.py 工具层（httpx、TTL 缓存、指数退避重试、ddg/bing/baidu/fanqie_author 四后端；**非 Agent、未接入 pipeline、生产接入冻结维持**）。**v26r 探路实测（2026-09-11 晚，只读 HTTP 零 LLM token）**：DDG html 端点 200 且正则可解析（返回番茄/起点/QQ阅读书籍页链接）；Bing 200 可达；百度返回安全验证页（反爬拦截，不可用）；番茄 author/reading 两个直连 API 200 但空体（len=0，不可用）→ **当前唯一可靠后端=DDG，已设为默认**。证据：data/v26r_backend_probe_results_20260911.txt。
 - **选题两层分离（设计记录，未实现）**：现状 IdeaAgent 一次生成 topic+hook+卖点，选题的"市场验证"与"创意生成"混在一起。设计方向：创意生成（IdeaAgent）→ 检索验证（工具层查重名/竞品密度）→ 人工选定，验证层复用 RetrievalClient 而非新 Agent。是否实现待用户决策，未自行启动。
 
+## Book #9 续写 Ch4-6 真机运行（2026-09-12，V2.8 后首次真机生产）
+
+- **产出**：第 4 章《更衣室的门》3777 字 / 第 5 章《空号回音》4789 字 / 第 6 章《档案室四十六分》4275 字，合计 12,841 字（用户要求 10K）；全书 6 章已重新导出 novels/规则怪谈：死者的笔迹/。质量逐章向好：Ch6 总分 82、钩子 88、追读 92、沉浸感 80（Ch4 76 / Ch5 74-78）。
+- **V2.8 真机生效证据**：①P2a 压缩 pass 三章全部触发（初稿 5059→4789、5056→4274 等，Ch5 终版即 compress_1）——但 Ch5/Ch6 压缩后仍 OVER_TARGET，单次压缩对深层水字数不够，Editor 判定照旧；②P0 检测层全开——Card Gate 对三章均给出 repetition_risk warning（发动机同构/老周收尾/痕迹反推连续 3-4 章），Ch6 Novelty 重复风险 high + 5 条过度模式点名（老周关键节点透露、空号照片章末 Hook、公交站台自拍照机制复制等），第 7 章将首次接受连续两章命中的【重复治理指令】硬注入与 Gate 升级路径检验；③P1b 时间检查以 Gate warning 形式指出 Ch6 站台→出租屋过渡缺失。
+- **Consistency 真机捕获隐藏信息泄露**：Ch6 老周台词"第二行字里有他的名字"违反章卡 information_hidden（镜面第二行水汽字指向）——Ch3/Ch6 同源违规模式再现，本次被一致性检查确定性捕获并停止生产。CC 最小修复（改为"他只说了一句——那行字，别看完"，不泄露内容、不新增设定）后复检通过（82 分，0 硬冲突）。
+- **新暴露问题**：①Outline 偶发漏字段（Ch6 首次尝试缺 protagonist_emotion，重试成功）——LLM JSON 稳定性老问题，未修；②本机系统代理（127.0.0.1:7890）未运行时 DeepSeek 直连被拒，需以无代理环境运行（env -u HTTP_PROXY 等）。
+- **成本**：约 50 次 LLM 调用、1 次网络重试、1 次 Outline 漏字段失败重试。运行数据在 reviews 表（Ch4-6 各 agent 完整留痕）。
+
+## Book #9 对齐 9 小章 + Ch10 续写（2026-09-12，V2.10 后真机）
+
+- **对齐**：手工修订的 4-6 章按（上）（下）拆为 9 小章入库（章号 1-9 连续，备份 bak_20260912_align9）；导出稿与 DB 一致。
+- **事故与修复**：首次 Ch10 run 在 Card Gate 二连败（7 硬错误）——根因=（上）章保留拆分前整章记忆且章号标签错位（1,2,3,4,5,6,5,7,6,9），误导 Outline。修复=删陈旧 memory/novelty 评审 + backfill_chapter_memory 重建 [4,6,8] + 删 Ch10 残留行 + 阶段恢复（末章两部分一致性 78 分通过）。
+- **Ch10《第四把钥匙》**：Gate 第 2 次通过（修复后仅 2 警告）；写作 2910 字符（重写 1 次）；Editor 78/AI味 82/钩子 72/追读 80，2813 字 NORMAL；Consistency 72 通过 0 硬冲突；Novelty 78/medium。全书 10 章、约 34,000 字已导出。共 13 次 LLM 调用、0 网络重试。
+- **遗留观察**：①第 11 章将首次接受 P0 重复治理【硬注入】与 Gate repetition_escalation 检验（6 条过度模式已连续多章：更衣室镜子/碎片拼图/林薇门口提示/空号消息/老周传信/工牌焦痕）；②V2.10 拆章路径真机未触发；③V2.9 心理在场（含决策判断与动机）在 Ch10 的实际密度待人工抽读确认。
+
 ## 已知问题（技术债务）
 
 1. 篇幅偏长：五章中 2 章 >4000 字（编辑判 OVER_TARGET_BUT_ACCEPTABLE），未硬砍剧情
@@ -130,7 +158,7 @@ Card Gate 五章全部放行（Ch5 章卡第 1 次被拦 3 个硬错误：未授
 7. git：V2.4 Phase A 已提交（3c7503e）；V2.4 B0 代码与 V2.5/V2.6 文档于 2026-09-11 工程收尾时补提交（生产逻辑零改动）
 8. **Consistency 判定不稳定（2026-09-11 实测，系统级发现）**：同输入 ×3 复检 hard_conflicts 完全漂移（0 → 便签伏笔+签字被迫 → 能力越界），score 恒定 82；temperature 0.7 下硬/软边界随机翻转，同一段落跨运行 WARN↔HARD 摇摆。**B0 二次确认已实施并实验通过（final HARD 0/0/0）；候选层仍漂移（0/2/1），确认层吸收方差——机制生效但候选漂移本身仍是观察项**
 
-## V2.8 改进候选（2026-09-11 Book #9 真机验证后裁决：全部记入待办，未动工）
+## V2.8 改进候选（2026-09-11 Book #9 真机验证后裁决立项 → **2026-09-12 全部五项实施完成**，交付详情见 CHANGELOG 与本文件"当前版本"节）
 
 **当日追加交付 2——撞书名事故与重定位（2026-09-12 零点裁决）**：用户发现番茄已有同书名小说。检索实证为**设定级同质化**而非仅书名撞车：番茄《在殡仪馆上夜班，规则竟全是真的》（主角同名陈默）、《规则怪谈：我在殡仪馆中当守夜人》（154 章完结，前法医+停职+百年祭祀逐点重合）等至少 5 本同引擎竞品；"法医+尸检解规则"引擎另有《尸语规则》《法医破规则》等 5+ 本；连"别数"钩子都是品类通用件。诊断=IdeaAgent 无检索，选题回归 LLM 训练分布众数（V2.6 A+ 对照组污染的同款病灶生产版）。**用户裁决**：差异化方向="造规则端+遗愿委托"合并（规则=死者临终意志凝结的遗愿/委托/残句，轮回司伪造死者笔迹收割真遗愿，池聿以尸检+文书检验双线取证识破伪造）——命名空间也有先行者（台版《規則遺書》主角亦名陳默、《遗物整理师》"执念凝规则"），最终以"文书检验/笔迹鉴定"（法医真实学科、竞品空白）拧紧差异化。书名改**《规则怪谈：死者的笔迹》**（检索零同名），主角改**池聿**（聿=笔的本字，"池"=墨池，与书名深意闭环；检索零撞车）。已执行：全库 243 行文本替换（books/chapters/reviews/characters/locations/events/facts/plot_threads）、story_bible premise 重写（遗愿委托+笔迹伪造+文检引擎）、主角 description 补文书检验专长、blurb 加"笔迹与死者签名同手"钩子（316 字）、重新导出 novels/规则怪谈：死者的笔迹/。备份 data/novel_agent.db.bak_20260912_rename（陈默→池聿 迁移前）。零 LLM 调用。**第 1-3 章正文不返工**（伏笔天然兼容新设定：周明残句=真遗愿残句、苏晴意识=真遗愿具象、轮回司=伪造方），第 4 章起按新 premise 续写。
 

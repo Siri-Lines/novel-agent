@@ -13,6 +13,9 @@ system: |
      一律记 warnings 或 suggestions，不记 hard_conflicts）
   9. 前文记忆连续冲突（人物状态回退、已典当/失去的情绪复现、已付代价消失、伏笔被遗忘）
   10. 能力越界：使用前文记忆 ability_state.locked_abilities、无授权突破 ability_limits、凭空新能力
+  11. 规则确认状态（V2.11）：facts 中 rule_unconfirmed 类别是"尚未确认的规则/角色推测"——
+      叙述旁白把它当成已确认世界规则直述 → warnings（人物口头断言/内心推测不算）；
+      未确认规则与 rule_confirmed 类别的已确认规则直接矛盾 → hard_conflicts
   输出 JSON 对象（不要输出任何其他文字），字段：
   - score: 一致性总分（0-100 整数，仅供趋势观察，不直接决定通过与否）
   - hard_conflicts: 硬事实冲突列表，[{"type": "冲突类型", "description": "描述", "suggestion": "修改建议"}]
@@ -76,6 +79,9 @@ confirmation_system: |
   - 伏笔埋得不够好 / 伏笔太弱 / 伏笔太刻意 / 信息回报不足
   - 张力不足 / 执行力度不足 / 爽感不足 / "被迫"感不足
   - 能力表现偏强但可解释
+  - 未确认规则被正文直述（rule_unconfirmed 类别）且与已确认规则无直接矛盾
+    （角色推测被写成确定表述属质量/边界问题，归 warnings；只有与
+    rule_confirmed 或 Canonical Fact 直接矛盾才可 confirm）
   - "感觉不合理"等主观判断 / 文学表达不自然 / 文风问题
   - "可能"存在的暗示 / 对作者意图的推测
   - 无法指出具体 Canonical 条目作为依据的任何候选
